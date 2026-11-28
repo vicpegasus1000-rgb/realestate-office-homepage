@@ -202,8 +202,9 @@ def login(password, ip):
                 d.popleft()
         if len(q) >= LOGIN_FAILS:  # 같은 IP(IPv6 는 /64) 는 10분 잠금
             return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
-        if len(_all_fails) >= GLOBAL_FAILS:
-            # 전체 실패가 많으면 서버 하나당 2초에 한 번만 받고 나머지는 바로 거절 (줄 세우지 않음)
+        if q and len(_all_fails) >= GLOBAL_FAILS:
+            # 전체 실패가 많을 때, 최근에 틀린 적이 있는 IP 만 2초에 한 번으로 제한 (나머지는 바로 거절)
+            # 최근에 틀린 적 없는 IP(진짜 관리자)는 이 제한을 건너뜀 → 공격자가 관리자를 막을 수 없음
             if now - _gate["last"] < GATE_GAP:
                 return 429, {"error": "잠시 뒤에 다시 시도해 주세요."}
             _gate["last"] = now
