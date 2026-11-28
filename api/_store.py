@@ -34,7 +34,12 @@ if not ADMIN_PASSWORD and _ACFG.exists():
         ADMIN_PASSWORD = str(json.loads(_ACFG.read_text(encoding="utf-8")).get("password") or "")
     except (OSError, ValueError):
         pass
-_SECRET = (os.environ.get("ADMIN_SECRET") or hashlib.sha256(("listing-admin:" + ADMIN_PASSWORD).encode()).hexdigest()).encode()
+MIN_PASSWORD = 10
+# 토큰 서명 열쇠: ADMIN_SECRET 이 있으면 그것, 없으면 비밀번호 + GitHub 토큰(둘 다 비밀)에서 만듦.
+# 비밀번호가 없거나 짧으면 관리 기능 전체를 막음 (아무나 열쇠를 계산해 토큰을 위조하지 못하게)
+ADMIN_READY = len(ADMIN_PASSWORD) >= MIN_PASSWORD
+_SECRET = (os.environ.get("ADMIN_SECRET") or hashlib.sha256(
+    ("listing-admin:" + ADMIN_PASSWORD + ":" + os.environ.get("GITHUB_TOKEN", "")).encode()).hexdigest()).encode()
 TOKEN_TTL = 12 * 3600
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -44,6 +49,8 @@ GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
 _lock = threading.Lock()
 _fails = defaultdict(deque)   # 로그인 실패 기록 (IP 별)
 LOGIN_FAILS, LOGIN_WINDOW = 5, 600
+_all_fails = deque()          # 모든 IP 합친 실패 기록 (IP 를 바꿔 가며 찍는 것 막기)
+GLOBAL_FAILS = 20
 
 # ── 매물 항목 검사 ──────────────────────────────────────
 TYPES = {"apt", "villa", "shop", "land"}
@@ -163,6 +170,8 @@ def _sign(exp):
 
 
 def check_token(auth_header):
+    if not ADMIN_READY:
+        return False
     tok = (auth_header or "").removeprefix("Bearer ").strip()
     try:
         exp_s, _sig = tok.split(".", 1)
@@ -175,14 +184,16 @@ def check_token(auth_header):
 def login(password, ip):
     q = _fails[ip]
     now = time.time()
-    while q and now - q[0] > LOGIN_WINDOW:
-        q.popleft()
-    if len(q) >= LOGIN_FAILS:
+    for d in (q, _all_fails):
+        while d and now - d[0] > LOGIN_WINDOW:
+            d.popleft()
+    if len(q) >= LOGIN_FAILS or len(_all_fails) >= GLOBAL_FAILS:
         return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
-    if not ADMIN_PASSWORD:
-        return 503, {"error": "관리자 비밀번호가 설정되지 않았습니다 (ADMIN_PASSWORD)."}
+    if not ADMIN_READY:
+        return 503, {"error": f"관리자 비밀번호가 설정되지 않았거나 너무 짧습니다 (ADMIN_PASSWORD, {MIN_PASSWORD}자 이상)."}
     if not hmac.compare_digest(str(password or "").encode(), ADMIN_PASSWORD.encode()):
         q.append(now)
+        _all_fails.append(now)
         time.sleep(0.5)
         return 401, {"error": "비밀번호가 맞지 않습니다."}
     q.clear()

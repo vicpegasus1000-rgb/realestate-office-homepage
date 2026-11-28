@@ -304,10 +304,11 @@ def handle_inquiry(headers, read_body, ip):
 
 def client_ip(headers, fallback):
     """Vercel 에서는 X-Forwarded-For 첫 주소가 실제 방문자"""
-    if ON_VERCEL:
-        xff = (headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        if xff:
-            return xff
+    if ON_VERCEL:  # Vercel 이 직접 채우는 값을 먼저 씀 (방문자가 꾸밀 수 없음)
+        for h in ("X-Vercel-Forwarded-For", "X-Real-Ip", "X-Forwarded-For"):
+            v = (headers.get(h) or "").split(",")[0].strip()
+            if v:
+                return v
     return fallback
 
 
