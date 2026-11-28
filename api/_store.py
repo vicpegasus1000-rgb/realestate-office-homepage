@@ -51,7 +51,9 @@ _fails = defaultdict(deque)   # 로그인 실패 기록 (IP 별)
 LOGIN_FAILS, LOGIN_WINDOW = 5, 600
 _all_fails = deque()          # 모든 IP 합친 실패 기록 (많으면 모든 로그인을 느리게 → IP 를 바꿔 찍기 어렵게)
 GLOBAL_FAILS = 20
-_login_gate = threading.Lock()  # 실패가 많을 때 로그인을 한 번에 하나씩만 받기
+_rl_lock = threading.Lock()     # 실패 기록을 읽고 쓰는 짧은 잠금
+_gate = {"last": 0.0}            # 전체 실패가 많을 때 마지막으로 받은 시각
+GATE_GAP = 2.0
 
 # ── 매물 항목 검사 ──────────────────────────────────────
 TYPES = {"apt", "villa", "shop", "land"}
@@ -190,32 +192,36 @@ def _ip_key(ip):
 
 
 def login(password, ip):
-    q = _fails[_ip_key(ip)]
-    now = time.time()
-    for d in (q, _all_fails):
-        while d and now - d[0] > LOGIN_WINDOW:
-            d.popleft()
-    if len(q) >= LOGIN_FAILS:  # 같은 IP 는 10분 잠금
-        return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
-    if len(_all_fails) >= GLOBAL_FAILS:
-        # 전체 실패가 많으면: 잠그지는 않되(진짜 관리자가 들어올 수 있게) 한 번에 하나씩, 2초 간격으로만 받음
-        # → 서버 하나당 1분에 30번 이하. 비밀번호 10자 이상이면 찍어 맞히기는 사실상 불가능
-        with _login_gate:
-            time.sleep(2)
-            return _check_password(password, q, now)
-    return _check_password(password, q, now)
-
-
-def _check_password(password, q, now):
-    if not ADMIN_READY:
-        return 503, {"error": f"관리자 비밀번호가 설정되지 않았거나 너무 짧습니다 (ADMIN_PASSWORD, {MIN_PASSWORD}자 이상)."}
-    if not hmac.compare_digest(str(password or "").encode(), ADMIN_PASSWORD.encode()):
-        q.append(now)
+    """비밀번호 확인. 순서: (잠금 안에서) 제한 검사 + 실패로 미리 기록 → (잠금 밖에서) 비교 → 맞으면 기록 지움"""
+    key = _ip_key(ip)
+    with _rl_lock:  # 짧게만 잡음 (안에서 기다리지 않음)
+        now = time.time()
+        q = _fails[key]
+        for d in (q, _all_fails):
+            while d and now - d[0] > LOGIN_WINDOW:
+                d.popleft()
+        if len(q) >= LOGIN_FAILS:  # 같은 IP(IPv6 는 /64) 는 10분 잠금
+            return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
+        if len(_all_fails) >= GLOBAL_FAILS:
+            # 전체 실패가 많으면 서버 하나당 2초에 한 번만 받고 나머지는 바로 거절 (줄 세우지 않음)
+            if now - _gate["last"] < GATE_GAP:
+                return 429, {"error": "잠시 뒤에 다시 시도해 주세요."}
+            _gate["last"] = now
+        if not ADMIN_READY:
+            return 503, {"error": f"관리자 비밀번호가 설정되지 않았거나 너무 짧습니다 (ADMIN_PASSWORD, {MIN_PASSWORD}자 이상)."}
+        q.append(now)            # 비교 전에 실패로 먼저 기록 (동시에 보내 제한을 빠져나가는 것 막기)
         _all_fails.append(now)
+    ok = hmac.compare_digest(str(password or "").encode(), ADMIN_PASSWORD.encode())
+    if not ok:
         time.sleep(0.5)
         return 401, {"error": "비밀번호가 맞지 않습니다."}
-    q.clear()
-    return 200, {"token": _sign(int(now + TOKEN_TTL))}
+    with _rl_lock:  # 맞았으면 미리 적은 실패 기록을 지움
+        q.clear()
+        try:
+            _all_fails.remove(now)
+        except ValueError:
+            pass
+    return 200, {"token": _sign(int(time.time() + TOKEN_TTL))}
 
 
 def handle_admin(headers, read_body, ip):
