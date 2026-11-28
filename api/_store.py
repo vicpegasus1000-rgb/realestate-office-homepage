@@ -167,9 +167,21 @@ def save_all(items, sha=None, note="매물 수정"):
 
 
 # ── 로그인 ───────────────────────────────────────────────
-def _sign(exp):
-    msg = f"admin.{exp}".encode()
+def _sign(exp, kind="admin"):
+    msg = f"{kind}.{exp}".encode()
     return f"{exp}.{hmac.new(_SECRET, msg, hashlib.sha256).hexdigest()}"
+
+
+DEVICE_TTL = 90 * 24 * 3600
+
+
+def _known_device(tok):
+    """한 번 로그인에 성공한 기기 표시 (90일). 비밀번호를 알아야만 받을 수 있음"""
+    try:
+        exp = int(str(tok or "").split(".", 1)[0])
+    except ValueError:
+        return False
+    return ADMIN_READY and exp > time.time() and hmac.compare_digest(str(tok), _sign(exp, "device"))
 
 
 def check_token(auth_header):
@@ -191,7 +203,7 @@ def _ip_key(ip):
     return ip
 
 
-def login(password, ip):
+def login(password, ip, device=None):
     """비밀번호 확인. 순서: (잠금 안에서) 제한 검사 + 실패로 미리 기록 → (잠금 밖에서) 비교 → 맞으면 기록 지움"""
     key = _ip_key(ip)
     with _rl_lock:  # 짧게만 잡음 (안에서 기다리지 않음)
@@ -202,9 +214,9 @@ def login(password, ip):
                 d.popleft()
         if len(q) >= LOGIN_FAILS:  # 같은 IP(IPv6 는 /64) 는 10분 잠금
             return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
-        if q and len(_all_fails) >= GLOBAL_FAILS:
-            # 전체 실패가 많을 때, 최근에 틀린 적이 있는 IP 만 2초에 한 번으로 제한 (나머지는 바로 거절)
-            # 최근에 틀린 적 없는 IP(진짜 관리자)는 이 제한을 건너뜀 → 공격자가 관리자를 막을 수 없음
+        if len(_all_fails) >= GLOBAL_FAILS and not _known_device(device):
+            # 전체 실패가 많으면 모든 IP 를 서버 하나당 2초에 한 번으로 제한 (나머지는 바로 거절)
+            # 예외: 전에 로그인에 성공한 기기(기기 표시) → 공격 중에도 관리자는 바로 들어옴
             if now - _gate["last"] < GATE_GAP:
                 return 429, {"error": "잠시 뒤에 다시 시도해 주세요."}
             _gate["last"] = now
@@ -222,7 +234,8 @@ def login(password, ip):
             _all_fails.remove(now)
         except ValueError:
             pass
-    return 200, {"token": _sign(int(time.time() + TOKEN_TTL))}
+    t = time.time()
+    return 200, {"token": _sign(int(t + TOKEN_TTL)), "device": _sign(int(t + DEVICE_TTL), "device")}
 
 
 def handle_admin(headers, read_body, ip):
@@ -247,7 +260,7 @@ def handle_admin(headers, read_body, ip):
 
     action = data.get("action")
     if action == "login":
-        return login(data.get("password"), ip)
+        return login(data.get("password"), ip, data.get("device"))
     if not check_token(headers.get("Authorization")):
         return 401, {"error": "다시 로그인해 주세요."}
     try:

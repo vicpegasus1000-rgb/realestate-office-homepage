@@ -137,8 +137,12 @@ function api(body) {
 /* 로그인 */
 $('loginBox').addEventListener('submit', function (e) {
   e.preventDefault();
-  api({ action: 'login', password: $('pw').value }).then(function (j) {
-    if (j.token) { TOKEN = j.token; sessionStorage.setItem('adminToken', TOKEN); $('pw').value = ''; start(); }
+  api({ action: 'login', password: $('pw').value, device: localStorage.getItem('adminDevice') || '' }).then(function (j) {
+    if (j.token) {
+      TOKEN = j.token; sessionStorage.setItem('adminToken', TOKEN); $('pw').value = '';
+      if (j.device) localStorage.setItem('adminDevice', j.device);   /* 이 기기를 기억 (공격 중에도 바로 로그인) */
+      start();
+    }
     else say($('loginMsg'), j.error || '로그인하지 못했습니다.');
   }).catch(function () { say($('loginMsg'), '서버에 연결하지 못했습니다.'); });
 });
