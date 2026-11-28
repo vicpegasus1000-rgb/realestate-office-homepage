@@ -26,10 +26,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "api"))
 import _core  # noqa: E402
+import _store  # noqa: E402
 
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8000"))
 INDEX = Path(__file__).with_name("index.html")
+ADMIN = Path(__file__).with_name("admin.html")
 FONTS = Path(__file__).with_name("fonts")
 FONT_RE = re.compile(r"^/fonts/([A-Za-z0-9-]+\.woff2?)$")
 
@@ -54,6 +56,10 @@ class Handler(BaseHTTPRequestHandler):
         font = FONT_RE.match(path)
         if path in ("/", "/index.html"):
             self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+        elif path in ("/admin", "/admin.html"):
+            self._send(200, ADMIN.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/listings":
+            _core.send_json(self, 200, {"items": _store.load_public()})
         elif path == "/api/market":
             data = _core.get_market()
             if data:
@@ -70,7 +76,11 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        if urllib.parse.urlsplit(self.path).path != "/api/inquiry":
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/api/admin":
+            code, obj = _store.handle_admin(self.headers, self.rfile.read, self.client_address[0])
+            return _core.send_json(self, code, obj)
+        if path != "/api/inquiry":
             return _core.send_json(self, 404, {"error": "없는 주소입니다."})
         code, obj = _core.handle_inquiry(self.headers, self.rfile.read, self.client_address[0])
         _core.send_json(self, code, obj)
@@ -85,5 +95,5 @@ if __name__ == "__main__":
         print("텔레그램 환경변수가 없어 문의는 이 창에만 출력됩니다.")
     if not _core.MARKET_KEY:
         print("실거래가 인증키(DATA_GO_KR_KEY)가 없어 시세는 저장본 또는 예시로 보입니다.")
-    print(f"http://{HOST}:{PORT} 에서 열렸습니다. 끄려면 Ctrl+C")
+    print(f"http://{HOST}:{PORT} 에서 열렸습니다. 매물 관리: http://{HOST}:{PORT}/admin  (끄려면 Ctrl+C)")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

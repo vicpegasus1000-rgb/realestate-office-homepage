@@ -1,0 +1,264 @@
+"""매물 저장·관리자 로그인 (로컬 server.py 와 Vercel 함수가 같이 씀).
+
+저장 위치
+- 내 PC: data/listings.json 파일
+- Vercel: GitHub 저장소의 data/listings.json (GITHUB_TOKEN 으로 커밋 → Vercel 이 자동 재배포)
+  환경변수: GITHUB_TOKEN (이 저장소 Contents 읽기·쓰기만 허락한 토큰), GITHUB_REPO (예: 계정/저장소)
+
+관리자 비밀번호
+- 환경변수 ADMIN_PASSWORD, 없으면 프로젝트 폴더 admin_config.json {"password": "..."} (깃에 안 올라감)
+- 로그인하면 12시간짜리 서명 토큰을 줌 (서버 비밀값 ADMIN_SECRET, 없으면 비밀번호에서 만듦)
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections import defaultdict, deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+DATA_FILE = ROOT / "data" / "listings.json"
+DATA_PATH_IN_REPO = "data/listings.json"
+
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+_ACFG = ROOT / "admin_config.json"
+if not ADMIN_PASSWORD and _ACFG.exists():
+    try:
+        ADMIN_PASSWORD = str(json.loads(_ACFG.read_text(encoding="utf-8")).get("password") or "")
+    except (OSError, ValueError):
+        pass
+_SECRET = (os.environ.get("ADMIN_SECRET") or hashlib.sha256(("listing-admin:" + ADMIN_PASSWORD).encode()).hexdigest()).encode()
+TOKEN_TTL = 12 * 3600
+
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "")
+GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
+
+_lock = threading.Lock()
+_fails = defaultdict(deque)   # 로그인 실패 기록 (IP 별)
+LOGIN_FAILS, LOGIN_WINDOW = 5, 600
+
+# ── 매물 항목 검사 ──────────────────────────────────────
+TYPES = {"apt", "villa", "shop", "land"}
+DEALS = {"매매", "전세", "월세"}
+TEXT_LIMITS = {"title": 40, "place": 60, "area": 60, "rooms": 60, "move": 30, "tags": 80, "desc": 500, "complex": 30}
+MAX_LISTINGS = 200
+
+
+def _clean(s, n):
+    s = re.sub(r"[\x00-\x1f\x7f]", " ", str(s or "")).strip()
+    return s[:n]
+
+
+def _num(v, lo=0, hi=10_000_000):
+    """만원 단위 정수 또는 None(가격 상담)"""
+    if v in (None, ""):
+        return None
+    try:
+        n = int(str(v).replace(",", "").strip())
+    except ValueError:
+        raise ValueError("가격은 숫자(만원)로 적어 주세요.")
+    if not lo <= n <= hi:
+        raise ValueError("가격이 너무 크거나 작습니다.")
+    return n
+
+
+def validate(item, used_ids):
+    """화면에서 온 매물 하나를 검사해서 깨끗한 dict 로"""
+    if not isinstance(item, dict):
+        raise ValueError("잘못된 매물입니다.")
+    out = {k: _clean(item.get(k), n) for k, n in TEXT_LIMITS.items()}
+    if not out["title"]:
+        raise ValueError("매물 이름을 적어 주세요.")
+    out["type"] = item.get("type") if item.get("type") in TYPES else "apt"
+    out["deal"] = item.get("deal") if item.get("deal") in DEALS else "매매"
+    out["price"] = _num(item.get("price"))
+    out["rent"] = _num(item.get("rent"), 0, 100_000) or 0
+    out["hidden"] = bool(item.get("hidden"))
+    try:
+        iid = int(item.get("id") or 0)
+    except ValueError:
+        iid = 0
+    if iid <= 0 or iid in used_ids:
+        iid = max(used_ids | {0}) + 1
+    out["id"] = iid
+    return out
+
+
+# ── 저장소 (파일 / GitHub) ───────────────────────────────
+def _gh(method, url, body=None):
+    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None, headers={
+        "Authorization": "Bearer " + GITHUB_TOKEN, "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "listing-admin"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode() or "{}")
+
+
+def _gh_url():
+    return f"https://api.github.com/repos/{GITHUB_REPO}/contents/{DATA_PATH_IN_REPO}"
+
+
+def storage_ready():
+    if ON_VERCEL:
+        return bool(GITHUB_TOKEN and GITHUB_REPO)
+    return True
+
+
+def load_public():
+    """홈페이지용: 숨김 아닌 매물만 (Vercel 에서는 배포에 들어 있는 파일)"""
+    items = _read_file()
+    return [x for x in items if not x.get("hidden")]
+
+
+def _read_file():
+    try:
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def load_admin():
+    """관리 화면용: 전체 매물과 버전(sha)"""
+    if ON_VERCEL and GITHUB_TOKEN and GITHUB_REPO:
+        try:
+            r = _gh("GET", _gh_url() + "?ref=" + GITHUB_BRANCH)
+            return json.loads(base64.b64decode(r["content"]).decode("utf-8")), r["sha"]
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return [], None
+            raise
+    return _read_file(), None
+
+
+def save_all(items, sha=None, note="매물 수정"):
+    if len(items) > MAX_LISTINGS:
+        raise ValueError(f"매물은 {MAX_LISTINGS}개까지 저장할 수 있습니다.")
+    text = json.dumps(items, ensure_ascii=False, indent=1) + "\n"
+    if ON_VERCEL:
+        if not (GITHUB_TOKEN and GITHUB_REPO):
+            raise RuntimeError("Vercel 에 GITHUB_TOKEN / GITHUB_REPO 환경변수가 없어 저장할 수 없습니다.")
+        body = {"message": "관리 화면: " + note, "content": base64.b64encode(text.encode()).decode(), "branch": GITHUB_BRANCH}
+        if sha:
+            body["sha"] = sha
+        _gh("PUT", _gh_url(), body)
+        return
+    DATA_FILE.parent.mkdir(exist_ok=True)
+    tmp = DATA_FILE.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(DATA_FILE)
+
+
+# ── 로그인 ───────────────────────────────────────────────
+def _sign(exp):
+    msg = f"admin.{exp}".encode()
+    return f"{exp}.{hmac.new(_SECRET, msg, hashlib.sha256).hexdigest()}"
+
+
+def check_token(auth_header):
+    tok = (auth_header or "").removeprefix("Bearer ").strip()
+    try:
+        exp_s, _sig = tok.split(".", 1)
+        exp = int(exp_s)
+    except ValueError:
+        return False
+    return exp > time.time() and hmac.compare_digest(tok, _sign(exp))
+
+
+def login(password, ip):
+    q = _fails[ip]
+    now = time.time()
+    while q and now - q[0] > LOGIN_WINDOW:
+        q.popleft()
+    if len(q) >= LOGIN_FAILS:
+        return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
+    if not ADMIN_PASSWORD:
+        return 503, {"error": "관리자 비밀번호가 설정되지 않았습니다 (ADMIN_PASSWORD)."}
+    if not hmac.compare_digest(str(password or "").encode(), ADMIN_PASSWORD.encode()):
+        q.append(now)
+        time.sleep(0.5)
+        return 401, {"error": "비밀번호가 맞지 않습니다."}
+    q.clear()
+    return 200, {"token": _sign(int(now + TOKEN_TTL))}
+
+
+def handle_admin(headers, read_body, ip):
+    """POST /api/admin {action: login | list | save | delete}"""
+    if "application/json" not in (headers.get("Content-Type") or ""):
+        return 415, {"error": "잘못된 요청입니다."}
+    origin = headers.get("Origin")
+    host = headers.get("X-Forwarded-Host") or headers.get("Host")
+    if origin and origin.split("//", 1)[-1] != host:
+        return 403, {"error": "허용되지 않은 요청입니다."}
+    try:
+        n = int(headers.get("Content-Length") or 0)
+    except ValueError:
+        n = -1
+    if n <= 0 or n > 20_000:
+        return 413, {"error": "요청이 너무 큽니다."}
+    try:
+        data = json.loads(read_body(n).decode("utf-8"))
+        assert isinstance(data, dict)
+    except Exception:
+        return 400, {"error": "잘못된 요청입니다."}
+
+    action = data.get("action")
+    if action == "login":
+        return login(data.get("password"), ip)
+    if not check_token(headers.get("Authorization")):
+        return 401, {"error": "다시 로그인해 주세요."}
+    try:
+        with _lock:
+            items, sha = load_admin()
+            if action == "list":
+                return 200, {"items": items, "storage": "github" if ON_VERCEL else "file", "ready": storage_ready()}
+            if action == "save":
+                ids = {x.get("id") for x in items if isinstance(x.get("id"), int)}
+                raw = data.get("item") or {}
+                try:
+                    old_id = int(raw.get("id") or 0)
+                except (ValueError, AttributeError):
+                    old_id = 0
+                exists = any(x.get("id") == old_id for x in items)
+                item = validate(raw, ids - {old_id} if exists else ids)
+                if exists:
+                    items = [item if x.get("id") == old_id else x for x in items]
+                else:
+                    items.insert(0, item)
+                save_all(items, sha, ("고침: " if exists else "추가: ") + item["title"])
+                return 200, {"ok": True, "item": item}
+            if action == "delete":
+                try:
+                    did = int(data.get("id"))
+                except (TypeError, ValueError):
+                    return 400, {"error": "잘못된 매물입니다."}
+                gone = [x for x in items if x.get("id") == did]
+                items = [x for x in items if x.get("id") != did]
+                save_all(items, sha, "지움: " + (gone[0].get("title", "") if gone else str(did)))
+                return 200, {"ok": True}
+            if action == "move":
+                try:
+                    mid, step = int(data.get("id")), (-1 if data.get("dir") == "up" else 1)
+                except (TypeError, ValueError):
+                    return 400, {"error": "잘못된 요청입니다."}
+                i = next((k for k, x in enumerate(items) if x.get("id") == mid), -1)
+                j = i + step
+                if 0 <= i < len(items) and 0 <= j < len(items):
+                    items[i], items[j] = items[j], items[i]
+                    save_all(items, sha, "순서 바꿈")
+                return 200, {"ok": True}
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except RuntimeError as e:
+        return 503, {"error": str(e)}
+    except urllib.error.HTTPError as e:
+        print("[오류] GitHub 저장 실패:", e.code, flush=True)
+        return 502, {"error": f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요."}
+    return 400, {"error": "알 수 없는 요청입니다."}

@@ -331,7 +331,7 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
       </div>
       <p class="result-line" id="resultLine" aria-live="polite"></p>
       <div class="grid" id="grid"></div>
-      <p class="note">화면의 매물과 가격은 모두 예시입니다. 실제 매물은 상담에서 확인해 주세요.</p>
+      <p class="note">매물 정보는 상담에서 한 번 더 확인해 주세요.</p>
     </div>
   </section>
 
@@ -753,20 +753,8 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
 <script>
 'use strict';
 /* ★ 매물: 이 배열만 고치면 됩니다. price 는 만원 단위 (월세는 보증금). */
-var LISTINGS = [
-  /* ★ 관리 단지 매물 (complex 는 시세·지도와 이어지는 단지 이름. price 가 null 이면 '가격 상담') */
-  { id: 11, type: 'apt', deal: '매매', complex: '올림픽파크포레온', title: '올림픽파크포레온', place: '강동구 둔촌동 · 2024년 입주', price: null, rent: 0, area: '전용 29~134㎡', rooms: '1만 2천여 세대 대단지', move: '상담', tags: '관리매물 신축 대단지 둔촌동 포레온', desc: '2024년 입주한 대단지 신축입니다. 면적별 최근 실거래가는 아래 시세에서 바로 볼 수 있습니다. 매물 조건은 상담으로 안내합니다.' },
-  { id: 10, type: 'apt', deal: '매매', complex: '신림현대', title: '신림현대', place: '관악구 서림동 · 1993년 준공', price: null, rent: 0, area: '60㎡ 이하 · 60~85㎡ · 85~135㎡', rooms: '1,634세대 · 현대산업개발', move: '상담', tags: '관리매물 신림 서림동 대단지 신성초', desc: '1,634세대 대단지(1993년 준공, 현대산업개발 시공)입니다. 단지 앞 신성초등학교, 서림동주민센터와 가깝습니다. 매물 조건은 상담으로 안내합니다.' },
-  { id: 1, type: 'apt', deal: '매매', title: '예시마을 1단지 84㎡ 남향', place: '역삼동 · 15층 중 9층', price: 98000, rent: 0, area: '84㎡ (공급 112㎡)', rooms: '방 3 · 욕실 2', move: '협의', tags: '남향 역세권 올수리', desc: '강남역까지 걸어서 5분. 2024년에 주방과 욕실을 고쳤습니다. 앞 동과 거리가 넓어 하루 종일 볕이 듭니다.' },
-  { id: 2, type: 'apt', deal: '전세', title: '예시파크 59㎡ 신축', place: '역삼동 · 25층 중 12층', price: 52000, rent: 0, area: '59㎡ (공급 80㎡)', rooms: '방 3 · 욕실 2', move: '즉시', tags: '신축 초등학교 즉시입주', desc: '2025년 입주 단지. 단지 안에 초등학교가 있고 지하주차장이 엘리베이터와 바로 이어집니다.' },
-  { id: 3, type: 'villa', deal: '매매', title: '수익형 다가구 주택', place: '논현동 · 지상 4층', price: 135000, rent: 0, area: '대지 198㎡', rooms: '총 8세대', move: '협의', tags: '수익형 주인세대 임대', desc: '주인 세대를 포함해 8세대. 현재 임대 현황표는 상담 때 보여 드립니다.' },
-  { id: 4, type: 'villa', deal: '월세', title: '예시빌라 투룸', place: '역삼동 · 4층 중 2층', price: 2000, rent: 75, area: '46㎡', rooms: '방 2 · 욕실 1', move: '12월', tags: '역세권 반려동물', desc: '강남역 걸어서 7분. 반려동물 협의 가능. 관리비 5만 원.' },
-  { id: 5, type: 'shop', deal: '월세', title: '대로변 1층 상가', place: '역삼동 · 전용 33㎡', price: 5000, rent: 280, area: '전용 33㎡', rooms: '1층 · 화장실 내부', move: '즉시', tags: '대로변 무권리 유동인구', desc: '버스정류장 바로 앞. 권리금 없음. 카페, 소매점에 맞습니다.' },
-  { id: 6, type: 'shop', deal: '월세', title: '역세권 소형 사무실', place: '삼성동 · 전용 50㎡', price: 3000, rent: 120, area: '전용 50㎡', rooms: '5층 · 엘리베이터', move: '즉시', tags: '역세권 주차 사무실', desc: '주차 1대 포함. 냉난방기 2대 있습니다.' },
-  { id: 7, type: 'land', deal: '매매', title: '도로 접한 나대지', place: '가나군 자차면 · 330㎡', price: 21000, rent: 0, area: '330㎡ (100평)', rooms: '계획관리지역', move: '-', tags: '전원주택 도로 건축가능', desc: '2차선 도로에 붙어 있고 건축 허가를 받을 수 있는 땅입니다. 전원주택 부지로 알맞습니다.' },
-  { id: 8, type: 'apt', deal: '매매', title: '예시힐스 114㎡ 고층', place: '논현동 · 30층 중 27층', price: 142000, rent: 0, area: '114㎡ (공급 148㎡)', rooms: '방 4 · 욕실 2', move: '내년 3월', tags: '고층 강 전망 대형', desc: '거실에서 강이 보이는 고층. 세입자 만기 내년 3월.' },
-  { id: 9, type: 'apt', deal: '전세', title: '예시마을 3단지 49㎡', place: '역삼동 · 12층 중 3층', price: 26000, rent: 0, area: '49㎡', rooms: '방 2 · 욕실 1', move: '즉시', tags: '소형 역세권 신혼', desc: '신혼부부와 1인 가구가 많이 찾는 소형. 전세대출 가능.' }
-];
+/* 매물은 관리 화면(/admin)에서 넣습니다. 서버의 /api/listings 에서 불러옴 */
+var LISTINGS = [];
 var TYPE_NAME = { apt: '아파트', villa: '빌라·다가구', shop: '상가·사무실', land: '토지' };
 
 /* ★ 시세 예시: 단지별 최근 12개월 평균가(만원)와 최근 거래 */
@@ -834,7 +822,7 @@ function render() {
   document.getElementById('resultLine').textContent = '매물 ' + list.length + '건';
   if (!list.length) {
     var e = el('div', 'empty');
-    e.append(el('p', null, '조건에 맞는 매물이 없습니다. 조건을 줄이거나, 원하는 매물을 상담으로 남겨 주시면 찾아 드립니다.'));
+    e.append(el('p', null, LISTINGS.length ? '조건에 맞는 매물이 없습니다. 조건을 줄이거나, 원하는 매물을 상담으로 남겨 주시면 찾아 드립니다.' : '지금 소개할 매물을 준비하고 있습니다. 원하는 조건을 상담으로 남겨 주시면 먼저 연락드립니다.'));
     grid$.append(e);
     return;
   }
@@ -882,14 +870,27 @@ function openDetail(x) {
 document.getElementById('dClose').addEventListener('click', function () { dlg.close(); });
 dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
 
-/* 표지: 이달의 매물 */
-(function () {
+/* 표지: 이달의 매물 (첫 번째 매물. 없으면 안내) */
+var FEATURE = null;
+function drawFeature() {
   var x = LISTINGS[0];
-  paintArt(document.getElementById('featureArt'), x.type);
-  document.getElementById('featureTitle').textContent = x.title;
-  document.getElementById('featureText').textContent = priceText(x) + ' / ' + x.desc.split('.')[0] + '.';
-  document.getElementById('featureCard').addEventListener('click', function () { openDetail(x); });
-})();
+  FEATURE = x || null;
+  paintArt(document.getElementById('featureArt'), x ? x.type : 'apt');
+  document.getElementById('featureTitle').textContent = x ? x.title : '매물을 준비하고 있습니다';
+  document.getElementById('featureText').textContent = x ? priceText(x) + (x.desc ? ' / ' + x.desc.split('.')[0] + '.' : '') : '찾으시는 조건을 상담으로 남겨 주시면 먼저 연락드립니다.';
+}
+document.getElementById('featureCard').addEventListener('click', function () {
+  if (FEATURE) openDetail(FEATURE); else document.getElementById('contact').scrollIntoView();
+});
+drawFeature();
+function loadListings() {
+  if (location.protocol === 'file:') return;
+  fetch('/api/listings').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || !Array.isArray(d.items)) return;
+    LISTINGS = d.items.map(function (x) { return Object.assign({ rent: 0, area: '', rooms: '', move: '', tags: '', desc: '', place: '' }, x); });
+    render(); drawFeature();
+  }).catch(function () {});
+}
 
 /* 시세 그래프 */
 var NS = 'http://www.w3.org/2000/svg';
@@ -1200,6 +1201,7 @@ nav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', fun
 render();
 drawMarket(mSel.value);
 loadLiveMarket();
+loadListings();
 </script>
 <script>
 /* TechText (React Bits, JS+CSS 판을 React 없이 쓰도록 옮김): 글자에 마우스를 대면 점선 윤곽·선택 틀이 생기고, 끌거나 누르면 튀어 오름 */

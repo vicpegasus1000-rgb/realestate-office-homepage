@@ -11,3 +11,6 @@ __pycache__/
 # 개인 메모 (사용자 성향 등) — 공개하지 않음
 pegasus_skill_*
 *.skill
+# 관리자 비밀번호 (로컬)
+admin_config.json
+data/*.tmp

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>매물 관리</title>
+<style>
+@font-face { font-family: "MaruBuri"; src: url("fonts/MaruBuri-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "NanumSquareNeo"; src: url("fonts/NanumSquareNeoTTF-bRg.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "NanumSquareNeo"; src: url("fonts/NanumSquareNeoTTF-cBd.woff") format("woff"); font-weight: 700; font-display: swap; }
+:root { --teal: #1f7f81; --teal-deep: #0f4a4b; --mint: #e3f1f0; --line: #cfe6e4; --ink: #18302f; --muted: #5a6e6d; --brass: #9a7b45; --warn: #8a2d26;
+  --serif: "MaruBuri", serif; --sans: "NanumSquareNeo", "Malgun Gothic", sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 15px/1.6 var(--sans); color: var(--ink); background: var(--mint); word-break: keep-all; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; border-radius: 4px; }
+header { background: var(--teal); color: #fff; }
+header .in { max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+header b { font-family: var(--serif); font-size: 19px; }
+header a, header button { color: #fff; font: inherit; background: none; border: 0; cursor: pointer; text-decoration: none; opacity: .9; margin-left: 18px; }
+main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+h1 { font-family: var(--serif); font-size: 30px; color: var(--teal-deep); margin-bottom: 6px; }
+.lead { color: var(--muted); margin-bottom: 24px; }
+.panel { background: #fff; border-radius: 20px; padding: 24px; }
+.login { max-width: 380px; margin: 60px auto; }
+label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 5px; }
+input, select, textarea { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 15px var(--sans); color: var(--ink); background: #fbfefe; }
+textarea { height: 110px; padding: 10px 12px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); border-color: transparent; }
+.btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--teal); background: var(--teal); color: #fff; font: 700 15px var(--sans); cursor: pointer; }
+.btn.ghost { background: #fff; color: var(--teal); }
+.btn.danger { background: #fff; color: var(--warn); border-color: #e6c3bf; }
+.btn:disabled { opacity: .5; cursor: default; }
+.msg { margin-top: 12px; padding: 10px 14px; border-radius: 10px; display: none; }
+.msg.ok { display: block; background: var(--mint); color: var(--teal-deep); }
+.msg.err { display: block; background: #fbeceb; color: var(--warn); }
+.wrap { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: start; }
+.bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+.bar h2, .form h2 { font-family: var(--serif); font-size: 20px; color: var(--teal-deep); }
+.note { font-size: 13px; color: var(--muted); background: var(--mint); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+.note.warn { background: #fbeceb; color: var(--warn); }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; border: 1.5px dashed var(--line); border-radius: 14px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); align-items: center; }
+.row:last-child { border-bottom: 0; }
+.row .t { font-weight: 700; }
+.row .s { font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--mint); color: var(--teal-deep); margin-right: 6px; }
+.tag.off { background: #f1ece2; color: var(--brass); }
+.acts { display: flex; gap: 4px; }
+.acts button { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: 13px var(--sans); color: var(--ink); }
+.acts button:hover { border-color: var(--teal); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 400; color: var(--ink); font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--teal); }
+.form .btns { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="in"><b>매물 관리</b><div><a href="/" target="_blank" rel="noopener">홈페이지 보기</a><button id="logout" hidden>로그아웃</button></div></div></header>
+<main>
+  <!-- 로그인 -->
+  <form class="panel login" id="loginBox">
+    <h1>관리자 로그인</h1>
+    <p class="lead">매물을 넣고 고치는 화면입니다.</p>
+    <label for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" style="width:100%;margin-top:16px" type="submit">로그인</button>
+    <div class="msg" id="loginMsg" role="status"></div>
+  </form>
+
+  <!-- 관리 화면 -->
+  <div id="app" hidden>
+    <h1>매물 관리</h1>
+    <p class="lead">여기서 넣은 매물이 홈페이지 "지금 소개할 수 있는 매물"에 그대로 보입니다.</p>
+    <div class="wrap">
+      <section class="panel">
+        <div class="bar"><h2 id="count">매물</h2><button class="btn ghost" id="newBtn" type="button">새 매물 넣기</button></div>
+        <div class="note" id="storeNote"></div>
+        <div id="list"></div>
+      </section>
+      <form class="panel form" id="form" novalidate>
+        <h2 id="formTitle">새 매물</h2>
+        <input type="hidden" id="f_id">
+        <label for="f_title">매물 이름 *</label>
+        <input id="f_title" maxlength="40" required placeholder="예) 신림현대 84㎡ 남향">
+        <div class="grid2">
+          <div><label for="f_type">종류</label>
+            <select id="f_type"><option value="apt">아파트</option><option value="villa">빌라·다가구</option><option value="shop">상가·사무실</option><option value="land">토지</option></select></div>
+          <div><label for="f_deal">거래</label>
+            <select id="f_deal"><option>매매</option><option>전세</option><option>월세</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label for="f_price" id="priceLabel">가격 (만원)</label><input id="f_price" inputmode="numeric" placeholder="예) 98000 = 9억 8천"><div class="hint" id="priceHint">비우면 "가격 상담"</div></div>
+          <div id="rentBox" hidden><label for="f_rent">월세 (만원)</label><input id="f_rent" inputmode="numeric" placeholder="예) 120"></div>
+        </div>
+        <label for="f_complex">연결할 단지 (시세·지도)</label>
+        <select id="f_complex"><option value="">연결 안 함</option><option>올림픽파크포레온</option><option>신림현대</option></select>
+        <label for="f_place">위치·층</label>
+        <input id="f_place" maxlength="60" placeholder="예) 관악구 서림동 · 15층 중 9층">
+        <div class="grid2">
+          <div><label for="f_area">면적</label><input id="f_area" maxlength="60" placeholder="예) 전용 84㎡"></div>
+          <div><label for="f_rooms">구성</label><input id="f_rooms" maxlength="60" placeholder="예) 방 3 · 욕실 2"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="f_move">입주</label><input id="f_move" maxlength="30" placeholder="예) 즉시, 협의"></div>
+          <div><label for="f_tags">검색어</label><input id="f_tags" maxlength="80" placeholder="예) 남향 역세권 올수리"></div>
+        </div>
+        <label for="f_desc">설명</label>
+        <textarea id="f_desc" maxlength="500" placeholder="손님에게 보여 줄 설명"></textarea>
+        <label class="check"><input type="checkbox" id="f_hidden"> 홈페이지에 숨기기 (거래 완료·준비 중)</label>
+        <div class="btns"><button class="btn" type="submit" id="saveBtn">저장하기</button><button class="btn ghost" type="button" id="resetBtn">새로 쓰기</button></div>
+        <div class="msg" id="formMsg" role="status"></div>
+      </form>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+var TOKEN = sessionStorage.getItem('adminToken') || '';
+var ITEMS = [], STORAGE = 'file';
+var TYPE_NAME = { apt: '아파트', villa: '빌라·다가구', shop: '상가·사무실', land: '토지' };
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function won(v) { if (v == null) return '가격 상담'; var e = Math.floor(v / 10000), m = v % 10000; var s = m ? m.toLocaleString('ko-KR') + '만' : ''; return e ? e + '억' + (s ? ' ' + s : '') : (s || '0'); }
+function say(box, text, ok) { box.textContent = text; box.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+function api(body) {
+  return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
+}
+
+/* 로그인 */
+$('loginBox').addEventListener('submit', function (e) {
+  e.preventDefault();
+  api({ action: 'login', password: $('pw').value }).then(function (j) {
+    if (j.token) { TOKEN = j.token; sessionStorage.setItem('adminToken', TOKEN); $('pw').value = ''; start(); }
+    else say($('loginMsg'), j.error || '로그인하지 못했습니다.');
+  }).catch(function () { say($('loginMsg'), '서버에 연결하지 못했습니다.'); });
+});
+$('logout').addEventListener('click', function () { sessionStorage.removeItem('adminToken'); TOKEN = ''; location.reload(); });
+
+function start() {
+  api({ action: 'list' }).then(function (j) {
+    if (j._status === 401) { sessionStorage.removeItem('adminToken'); TOKEN = ''; $('loginBox').hidden = false; $('app').hidden = true; return; }
+    $('loginBox').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+    ITEMS = j.items || []; STORAGE = j.storage;
+    var n = $('storeNote');
+    if (j.storage === 'github' && !j.ready) { n.className = 'note warn'; n.textContent = 'Vercel 에 GITHUB_TOKEN 이 없어 저장할 수 없습니다. 설정 방법은 CLAUDE.md 를 보세요.'; }
+    else if (j.storage === 'github') { n.className = 'note'; n.textContent = '저장하면 GitHub 에 기록되고, 홈페이지에는 1~2분 뒤에 반영됩니다.'; }
+    else { n.className = 'note'; n.textContent = '내 PC 의 data/listings.json 에 저장됩니다. 홈페이지를 새로 고치면 바로 보입니다.'; }
+    drawList();
+  });
+}
+
+/* 목록 */
+function drawList() {
+  var box = $('list'); box.replaceChildren();
+  $('count').textContent = '매물 ' + ITEMS.length + '건';
+  if (!ITEMS.length) { box.append(el('div', 'empty', '아직 매물이 없습니다. 오른쪽에서 첫 매물을 넣어 보세요.')); return; }
+  ITEMS.forEach(function (x, i) {
+    var row = el('div', 'row'), info = el('div');
+    var t = el('div', 't'); t.append(el('span', 'tag', x.deal));
+    if (x.hidden) t.append(el('span', 'tag off', '숨김'));
+    t.append(document.createTextNode(x.title));
+    info.append(t, el('div', 's', [TYPE_NAME[x.type] || '', x.deal === '월세' && x.price != null ? '보증금 ' + won(x.price) + ' / 월 ' + x.rent + '만' : won(x.price), x.complex, x.place].filter(Boolean).join(' · ')));
+    var acts = el('div', 'acts');
+    function b(label, title, fn, dis) { var k = el('button', null, label); k.type = 'button'; k.title = title; k.setAttribute('aria-label', title + ': ' + x.title); k.disabled = !!dis; k.addEventListener('click', fn); acts.append(k); }
+    b('↑', '위로', function () { act({ action: 'move', id: x.id, dir: 'up' }); }, i === 0);
+    b('↓', '아래로', function () { act({ action: 'move', id: x.id, dir: 'down' }); }, i === ITEMS.length - 1);
+    b('고치기', '고치기', function () { fill(x); });
+    b('지우기', '지우기', function () { if (confirm('"' + x.title + '" 매물을 지울까요? 되돌릴 수 없습니다.')) act({ action: 'delete', id: x.id }, '지웠습니다.'); });
+    row.append(info, acts); box.append(row);
+  });
+}
+function act(body, okText) {
+  return api(body).then(function (j) {
+    if (j._status === 401) return start();
+    if (!j.ok) return say($('formMsg'), j.error || '처리하지 못했습니다.');
+    if (okText) say($('formMsg'), okText, true);
+    start();
+  }).catch(function () { say($('formMsg'), '서버에 연결하지 못했습니다.'); });
+}
+
+/* 입력 칸 */
+var FIELDS = ['id', 'title', 'type', 'deal', 'price', 'rent', 'complex', 'place', 'area', 'rooms', 'move', 'tags', 'desc'];
+function fill(x) {
+  FIELDS.forEach(function (k) { $('f_' + k).value = x[k] == null ? '' : x[k]; });
+  $('f_hidden').checked = !!x.hidden;
+  $('formTitle').textContent = '고치기: ' + x.title; $('saveBtn').textContent = '고친 내용 저장';
+  syncDeal(); $('f_title').focus(); $('form').scrollIntoView({ block: 'start' });
+}
+function clearForm() {
+  $('form').reset(); $('f_id').value = '';
+  $('formTitle').textContent = '새 매물'; $('saveBtn').textContent = '저장하기'; syncDeal();
+}
+function syncDeal() {
+  var rent = $('f_deal').value === '월세';
+  $('rentBox').hidden = !rent;
+  $('priceLabel').textContent = rent ? '보증금 (만원)' : $('f_deal').value === '전세' ? '전세금 (만원)' : '매매가 (만원)';
+  $('priceHint').textContent = '비우면 "가격 상담". 지금: ' + won($('f_price').value === '' ? null : Number($('f_price').value.replace(/,/g, '')) || 0);
+}
+$('f_deal').addEventListener('change', syncDeal);
+$('f_price').addEventListener('input', syncDeal);
+$('newBtn').addEventListener('click', function () { clearForm(); $('f_title').focus(); });
+$('resetBtn').addEventListener('click', clearForm);
+$('form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (!$('f_title').value.trim()) return say($('formMsg'), '매물 이름을 적어 주세요.');
+  var item = {}; FIELDS.forEach(function (k) { item[k] = $('f_' + k).value.trim(); });
+  item.hidden = $('f_hidden').checked;
+  var btn = $('saveBtn'); btn.disabled = true;
+  api({ action: 'save', item: item }).then(function (j) {
+    if (j._status === 401) return start();
+    if (!j.ok) return say($('formMsg'), j.error || '저장하지 못했습니다.');
+    say($('formMsg'), (item.id ? '고쳤습니다: ' : '넣었습니다: ') + j.item.title + (STORAGE === 'github' ? ' (홈페이지에는 1~2분 뒤 반영)' : ''), true);
+    clearForm(); start();
+  }).catch(function () { say($('formMsg'), '서버에 연결하지 못했습니다.'); })
+    .finally(function () { btn.disabled = false; });
+});
+syncDeal();
+if (TOKEN) start();
+</script>
+</body>
+</html>

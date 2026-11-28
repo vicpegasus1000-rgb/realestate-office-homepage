@@ -7,3 +7,4 @@ index_old.html
 *.md
 .gitignore
 __pycache__/
+admin_config.json

@@ -8,6 +8,13 @@
     },
     "api/inquiry.py": {
       "maxDuration": 15
+    },
+    "api/listings.py": {
+      "maxDuration": 10,
+      "includeFiles": "data/listings.json"
+    },
+    "api/admin.py": {
+      "maxDuration": 20
     }
   },
   "headers": [
