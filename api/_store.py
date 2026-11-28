@@ -49,7 +49,7 @@ GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
 _lock = threading.Lock()
 _fails = defaultdict(deque)   # 로그인 실패 기록 (IP 별)
 LOGIN_FAILS, LOGIN_WINDOW = 5, 600
-_all_fails = deque()          # 모든 IP 합친 실패 기록 (IP 를 바꿔 가며 찍는 것 막기)
+_all_fails = deque()          # 모든 IP 합친 실패 기록 (많으면 모든 로그인을 느리게 → IP 를 바꿔 찍기 어렵게)
 GLOBAL_FAILS = 20
 
 # ── 매물 항목 검사 ──────────────────────────────────────
@@ -187,8 +187,10 @@ def login(password, ip):
     for d in (q, _all_fails):
         while d and now - d[0] > LOGIN_WINDOW:
             d.popleft()
-    if len(q) >= LOGIN_FAILS or len(_all_fails) >= GLOBAL_FAILS:
+    if len(q) >= LOGIN_FAILS:  # 같은 IP 는 10분 잠금
         return 429, {"error": "로그인 시도가 너무 많습니다. 10분 뒤에 다시 해 주세요."}
+    if len(_all_fails) >= GLOBAL_FAILS:  # 전체 실패가 많으면 막지 않고 느리게만 (진짜 관리자가 잠기지 않게)
+        time.sleep(2)
     if not ADMIN_READY:
         return 503, {"error": f"관리자 비밀번호가 설정되지 않았거나 너무 짧습니다 (ADMIN_PASSWORD, {MIN_PASSWORD}자 이상)."}
     if not hmac.compare_digest(str(password or "").encode(), ADMIN_PASSWORD.encode()):
