@@ -10,9 +10,9 @@
 | `server.py` | 내 PC 에서 띄우는 서버 (index.html·글꼴 제공, `/api/market`, `/api/inquiry`). 실제 처리는 `api/_core.py` |
 | `api/_core.py` | 공용 처리: 상담 문의 검사·텔레그램 전송, 국토부 실거래가(상세 자료 API, 강동구 11740 중 `올림픽파크포레온`, 12달 동시 조회, 6시간 캐시, 해제 거래 제외) |
 | `admin.html` | 매물 관리 화면 (`/admin`). 비밀번호 로그인 → 매물 넣기·고치기·지우기·순서·숨기기 |
-| `api/_store.py` | 매물 저장(내 PC: `data/listings.json`, Vercel: GitHub 저장소의 같은 파일에 커밋)·관리자 로그인(12시간 서명 토큰, 10분에 5번 틀리면 잠김) |
+| `api/_store.py` | 매물 저장(내 PC: `api/_listings.json`, Vercel: GitHub 저장소의 같은 파일에 커밋)·관리자 로그인(12시간 서명 토큰, 10분에 5번 틀리면 잠김) |
 | `api/listings.py`, `api/admin.py` | Vercel 함수: 공개 매물 목록 / 관리 요청 |
-| `data/listings.json` | 매물 목록 (처음엔 비어 있음). 홈페이지는 숨김 아닌 매물만 보여 줌 |
+| `api/_listings.json` | 매물 목록 (처음엔 비어 있음). 홈페이지는 숨김 아닌 매물만 보여 줌 |
 | `admin_config.json` | 내 PC 관리자 비밀번호 (깃·Vercel 에 안 올라감) |
 | `api/market.py`, `api/inquiry.py` | Vercel 함수 (인터넷 공개용). `_core` 를 불러 씀 |
 | `vercel.json` | Vercel 설정: 보안 헤더(CSP 등), 함수 시간, 글꼴 캐시 |

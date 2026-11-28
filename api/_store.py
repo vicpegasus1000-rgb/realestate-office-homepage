@@ -1,8 +1,8 @@
 """매물 저장·관리자 로그인 (로컬 server.py 와 Vercel 함수가 같이 씀).
 
 저장 위치
-- 내 PC: data/listings.json 파일
-- Vercel: GitHub 저장소의 data/listings.json (GITHUB_TOKEN 으로 커밋 → Vercel 이 자동 재배포)
+- 내 PC: api/_listings.json 파일 (api 폴더는 주소로 직접 열리지 않아 숨김 매물이 새지 않음)
+- Vercel: GitHub 저장소의 api/_listings.json (GITHUB_TOKEN 으로 커밋 → Vercel 이 자동 재배포)
   환경변수: GITHUB_TOKEN (이 저장소 Contents 읽기·쓰기만 허락한 토큰), GITHUB_REPO (예: 계정/저장소)
 
 관리자 비밀번호
@@ -24,8 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ON_VERCEL = bool(os.environ.get("VERCEL"))
-DATA_FILE = ROOT / "data" / "listings.json"
-DATA_PATH_IN_REPO = "data/listings.json"
+DATA_FILE = Path(__file__).with_name("_listings.json")
+DATA_PATH_IN_REPO = "api/_listings.json"
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 _ACFG = ROOT / "admin_config.json"

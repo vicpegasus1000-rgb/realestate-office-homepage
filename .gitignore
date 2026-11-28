@@ -13,4 +13,4 @@ pegasus_skill_*
 *.skill
 # 관리자 비밀번호 (로컬)
 admin_config.json
-data/*.tmp
+api/_listings.tmp

@@ -152,7 +152,7 @@ function start() {
     var n = $('storeNote');
     if (j.storage === 'github' && !j.ready) { n.className = 'note warn'; n.textContent = 'Vercel 에 GITHUB_TOKEN 이 없어 저장할 수 없습니다. 설정 방법은 CLAUDE.md 를 보세요.'; }
     else if (j.storage === 'github') { n.className = 'note'; n.textContent = '저장하면 GitHub 에 기록되고, 홈페이지에는 1~2분 뒤에 반영됩니다.'; }
-    else { n.className = 'note'; n.textContent = '내 PC 의 data/listings.json 에 저장됩니다. 홈페이지를 새로 고치면 바로 보입니다.'; }
+    else { n.className = 'note'; n.textContent = '내 PC 의 api/_listings.json 에 저장됩니다. 홈페이지를 새로 고치면 바로 보입니다.'; }
     drawList();
   });
 }
