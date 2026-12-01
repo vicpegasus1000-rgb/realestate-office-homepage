@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<title>매물 관리</title>
+<title>관리 화면</title>
 <style>
 @font-face { font-family: "MaruBuri"; src: url("fonts/MaruBuri-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "NanumSquareNeo"; src: url("fonts/NanumSquareNeoTTF-bRg.woff") format("woff"); font-weight: 400; font-display: swap; }
@@ -57,11 +57,22 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); bord
 .form .btns { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
 [hidden] { display: none !important; }
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+.tabs button { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: 700 14px var(--sans); color: var(--ink); cursor: pointer; }
+.tabs button.on { background: var(--teal-deep); color: #fff; border-color: var(--teal-deep); }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+.card .s { font-size: 13px; color: var(--muted); }
+.card .body { white-space: pre-wrap; margin-top: 8px; }
+.card .reply { margin-top: 10px; background: var(--mint); border-left: 4px solid var(--teal); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; }
+.card .acts { margin-top: 12px; flex-wrap: wrap; }
+.card textarea { margin-top: 10px; }
+.tag.wait { background: #fbe9d9; color: #a2561a; }
+.tag.hid { background: #eee; color: #666; }
 @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<header><div class="in"><b>매물 관리</b><div><a href="/" target="_blank" rel="noopener">홈페이지 보기</a><button id="logout" hidden>로그아웃</button></div></div></header>
+<header><div class="in"><b>관리 화면</b><div><a href="/" target="_blank" rel="noopener">홈페이지 보기</a><button id="logout" hidden>로그아웃</button></div></div></header>
 <main>
   <!-- 로그인 -->
   <form class="panel login" id="loginBox">
@@ -75,7 +86,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); bord
 
   <!-- 관리 화면 -->
   <div id="app" hidden>
-    <h1>매물 관리</h1>
+    <h1>관리 화면</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" class="on" data-tab="tabL">매물</button>
+      <button type="button" data-tab="tabNo">공지</button>
+      <button type="button" data-tab="tabPo" id="postTabBtn">손님 글</button>
+    </div>
+    <div id="tabL">
     <p class="lead">여기서 넣은 매물이 홈페이지 "지금 소개할 수 있는 매물"에 그대로 보입니다.</p>
     <div class="wrap">
       <section class="panel">
@@ -117,6 +134,42 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); bord
         <div class="msg" id="formMsg" role="status"></div>
       </form>
     </div>
+    </div>
+
+    <!-- 공지 -->
+    <div id="tabNo" hidden>
+      <p class="lead">홈페이지 "소식과 게시판"의 공지 탭에 보입니다.</p>
+      <div class="wrap">
+        <section class="panel">
+          <div class="bar"><h2 id="nCount">공지</h2><button class="btn ghost" id="nNew" type="button">새 공지 쓰기</button></div>
+          <div class="note" id="nNote"></div>
+          <div id="nList"></div>
+        </section>
+        <form class="panel form" id="nForm" novalidate>
+          <h2 id="nFormTitle">새 공지</h2>
+          <input type="hidden" id="n_id">
+          <label for="n_title">제목 *</label>
+          <input id="n_title" maxlength="80" required placeholder="예) 12월 연말 휴무 안내">
+          <label for="n_cat">분류</label>
+          <select id="n_cat"><option>안내</option><option>시장 소식</option></select>
+          <label for="n_body">내용</label>
+          <textarea id="n_body" maxlength="3000" style="height:220px"></textarea>
+          <label class="check"><input type="checkbox" id="n_pin"> 맨 위에 고정</label>
+          <div class="btns"><button class="btn" type="submit" id="nSave">올리기</button><button class="btn ghost" type="button" id="nReset">새로 쓰기</button></div>
+          <div class="msg" id="nMsg" role="status"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 손님 글 -->
+    <div id="tabPo" hidden>
+      <p class="lead">손님 글은 "승인"해야 홈페이지에 보입니다. 답글을 달면 같이 공개됩니다.</p>
+      <section class="panel">
+        <div class="note" id="pNote"></div>
+        <div class="msg" id="pMsg" role="status"></div>
+        <div id="pList"></div>
+      </section>
+    </div>
   </div>
 </main>
 <script>
@@ -157,7 +210,7 @@ function start() {
     if (j.storage === 'github' && !j.ready) { n.className = 'note warn'; n.textContent = 'Vercel 에 GITHUB_TOKEN 이 없어 저장할 수 없습니다. 설정 방법은 CLAUDE.md 를 보세요.'; }
     else if (j.storage === 'github') { n.className = 'note'; n.textContent = '저장하면 GitHub 에 기록되고, 홈페이지에는 1~2분 뒤에 반영됩니다.'; }
     else { n.className = 'note'; n.textContent = '내 PC 의 api/_listings.json 에 저장됩니다. 홈페이지를 새로 고치면 바로 보입니다.'; }
-    drawList();
+    drawList(); loadBoard();
   });
 }
 
@@ -226,6 +279,98 @@ $('form').addEventListener('submit', function (e) {
   }).catch(function () { say($('formMsg'), '서버에 연결하지 못했습니다.'); })
     .finally(function () { btn.disabled = false; });
 });
+/* ── 탭 ── */
+document.querySelectorAll('.tabs button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.tab).hidden = x !== b; });
+    if (b.dataset.tab !== 'tabL') loadBoard();
+  });
+});
+
+/* ── 게시판 (공지·손님 글) ── */
+var NOTICES = [], POSTS = [], BSTORE = 'file';
+function loadBoard() {
+  return api({ action: 'board_list' }).then(function (j) {
+    if (j._status === 401) return start();
+    if (j.error) { say($('pMsg'), j.error); return; }
+    NOTICES = j.notices || []; POSTS = j.posts || []; BSTORE = j.storage;
+    var n = $('nNote');
+    n.className = 'note'; n.textContent = BSTORE === 'github' ? '저장하면 GitHub 에 기록되고, 홈페이지에는 1~2분 뒤에 반영됩니다.' : '내 PC 의 api/_notices.json 에 저장됩니다.';
+    var p = $('pNote');
+    if (!j.postsReady) { p.className = 'note warn'; p.textContent = '손님 게시판 저장소(Upstash Redis)가 연결되지 않았습니다. Vercel → Storage 에서 연결한 뒤 Redeploy 하세요.'; }
+    else if (j.postsError) { p.className = 'note warn'; p.textContent = j.postsError; }
+    else { p.className = 'note'; p.textContent = '승인·답글·지우기는 바로 홈페이지에 반영됩니다 (최대 15초).'; }
+    drawNotices(); drawPosts();
+  }).catch(function () { say($('pMsg'), '서버에 연결하지 못했습니다.'); });
+}
+function drawNotices() {
+  var box = $('nList'); box.replaceChildren();
+  $('nCount').textContent = '공지 ' + NOTICES.length + '건';
+  if (!NOTICES.length) { box.append(el('div', 'empty', '아직 공지가 없습니다. 오른쪽에서 첫 공지를 써 보세요.')); return; }
+  NOTICES.forEach(function (x) {
+    var row = el('div', 'row'), info = el('div'), t = el('div', 't');
+    if (x.pin) t.append(el('span', 'tag', '고정'));
+    t.append(el('span', 'tag off', x.cat || '안내'), document.createTextNode(x.title));
+    info.append(t, el('div', 's', x.date || ''));
+    var acts = el('div', 'acts');
+    var e1 = el('button', null, '고치기'); e1.type = 'button'; e1.addEventListener('click', function () { fillNotice(x); });
+    var e2 = el('button', null, '지우기'); e2.type = 'button';
+    e2.addEventListener('click', function () { if (confirm('"' + x.title + '" 공지를 지울까요? 되돌릴 수 없습니다.')) bact({ action: 'notice_delete', id: x.id }, $('nMsg'), '지웠습니다.'); });
+    acts.append(e1, e2); row.append(info, acts); box.append(row);
+  });
+}
+function fillNotice(x) {
+  $('n_id').value = x.id; $('n_title').value = x.title; $('n_cat').value = x.cat || '안내'; $('n_body').value = x.body || ''; $('n_pin').checked = !!x.pin;
+  $('nFormTitle').textContent = '고치기: ' + x.title; $('nSave').textContent = '고친 내용 저장'; $('n_title').focus();
+}
+function clearNotice() { $('nForm').reset(); $('n_id').value = ''; $('nFormTitle').textContent = '새 공지'; $('nSave').textContent = '올리기'; }
+$('nNew').addEventListener('click', function () { clearNotice(); $('n_title').focus(); });
+$('nReset').addEventListener('click', clearNotice);
+$('nForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (!$('n_title').value.trim()) return say($('nMsg'), '공지 제목을 적어 주세요.');
+  var item = { id: $('n_id').value, title: $('n_title').value.trim(), cat: $('n_cat').value, body: $('n_body').value.trim(), pin: $('n_pin').checked };
+  var btn = $('nSave'); btn.disabled = true;
+  api({ action: 'notice_save', item: item }).then(function (j) {
+    if (j._status === 401) return start();
+    if (!j.ok) return say($('nMsg'), j.error || '저장하지 못했습니다.');
+    say($('nMsg'), (item.id ? '고쳤습니다: ' : '올렸습니다: ') + j.item.title + (BSTORE === 'github' ? ' (홈페이지에는 1~2분 뒤 반영)' : ''), true);
+    clearNotice(); loadBoard();
+  }).catch(function () { say($('nMsg'), '서버에 연결하지 못했습니다.'); })
+    .finally(function () { btn.disabled = false; });
+});
+var STATUS_NAME = { pending: '승인 대기', 'public': '공개 중', hidden: '숨김' };
+function drawPosts() {
+  var box = $('pList'); box.replaceChildren();
+  var wait = POSTS.filter(function (x) { return x.status === 'pending'; }).length;
+  $('postTabBtn').textContent = '손님 글' + (wait ? ' (승인 대기 ' + wait + ')' : '');
+  if (!POSTS.length) { box.append(el('div', 'empty', '아직 손님 글이 없습니다.')); return; }
+  POSTS.slice().sort(function (a, b) { return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.id - a.id; }).forEach(function (x) {
+    var c = el('div', 'card'), t = el('div', 't');
+    t.append(el('span', 'tag' + (x.status === 'pending' ? ' wait' : x.status === 'hidden' ? ' hid' : ''), STATUS_NAME[x.status] || x.status), document.createTextNode(x.title));
+    c.append(t, el('div', 's', x.name + ' · ' + (x.date || '')), el('div', 'body', x.body));
+    if (x.reply) c.append(el('div', 'reply', '답글: ' + x.reply));
+    var ta = el('textarea'); ta.maxLength = 2000; ta.placeholder = '답글 (비우고 저장하면 답글을 지웁니다)'; ta.value = x.reply || ''; ta.hidden = true;
+    ta.setAttribute('aria-label', '답글: ' + x.title);
+    var acts = el('div', 'acts');
+    function b(label, fn) { var k = el('button', null, label); k.type = 'button'; k.addEventListener('click', fn); acts.append(k); return k; }
+    if (x.status !== 'public') b('승인 (공개)', function () { bact({ action: 'post_status', id: x.id, status: 'public' }, $('pMsg'), '공개했습니다.'); });
+    if (x.status === 'public') b('숨기기', function () { bact({ action: 'post_status', id: x.id, status: 'hidden' }, $('pMsg'), '숨겼습니다.'); });
+    var rb = b(x.reply ? '답글 고치기' : '답글 달기', function () {
+      if (ta.hidden) { ta.hidden = false; rb.textContent = '답글 저장'; ta.focus(); return; }
+      bact({ action: 'post_reply', id: x.id, reply: ta.value.trim() }, $('pMsg'), '답글을 저장했습니다.');
+    });
+    b('지우기', function () { if (confirm('"' + x.title + '" 글을 지울까요? 되돌릴 수 없습니다.')) bact({ action: 'post_delete', id: x.id }, $('pMsg'), '지웠습니다.'); });
+    c.append(ta, acts); box.append(c);
+  });
+}
+function bact(body, box, okText) {
+  return api(body).then(function (j) {
+    if (j._status === 401) return start();
+    if (!j.ok) return say(box, j.error || '처리하지 못했습니다.');
+    say(box, okText, true); loadBoard();
+  }).catch(function () { say(box, '서버에 연결하지 못했습니다.'); });
+}
 syncDeal();
 if (TOKEN) start();
 </script>

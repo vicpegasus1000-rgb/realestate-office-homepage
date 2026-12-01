@@ -15,6 +15,10 @@
     },
     "api/admin.py": {
       "maxDuration": 20
+    },
+    "api/board.py": {
+      "maxDuration": 15,
+      "includeFiles": "api/_notices.json"
     }
   },
   "headers": [

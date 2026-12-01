@@ -111,8 +111,8 @@ def _gh(method, url, body=None):
         return json.loads(r.read().decode() or "{}")
 
 
-def _gh_url():
-    return f"https://api.github.com/repos/{GITHUB_REPO}/contents/{DATA_PATH_IN_REPO}"
+def _gh_url(path_in_repo=DATA_PATH_IN_REPO):
+    return f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path_in_repo}"
 
 
 def storage_ready():
@@ -127,30 +127,30 @@ def load_public():
     return [x for x in items if not x.get("hidden")]
 
 
-def _read_file():
+def _read_file(local=DATA_FILE):
     try:
-        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        data = json.loads(local.read_text(encoding="utf-8"))
         return data if isinstance(data, list) else []
     except (OSError, ValueError):
         return []
 
 
-def load_admin():
-    """관리 화면용: 전체 매물과 버전(sha)"""
+def load_admin(path_in_repo=DATA_PATH_IN_REPO, local=DATA_FILE):
+    """관리 화면용: 전체 목록과 버전(sha). 매물·공지가 같이 씀"""
     if ON_VERCEL and GITHUB_TOKEN and GITHUB_REPO:
         try:
-            r = _gh("GET", _gh_url() + "?ref=" + GITHUB_BRANCH)
+            r = _gh("GET", _gh_url(path_in_repo) + "?ref=" + GITHUB_BRANCH)
             return json.loads(base64.b64decode(r["content"]).decode("utf-8")), r["sha"]
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return [], None
             raise
-    return _read_file(), None
+    return _read_file(local), None
 
 
-def save_all(items, sha=None, note="매물 수정"):
-    if len(items) > MAX_LISTINGS:
-        raise ValueError(f"매물은 {MAX_LISTINGS}개까지 저장할 수 있습니다.")
+def save_all(items, sha=None, note="매물 수정", path_in_repo=DATA_PATH_IN_REPO, local=DATA_FILE, limit=MAX_LISTINGS, what="매물"):
+    if len(items) > limit:
+        raise ValueError(f"{what}은 {limit}개까지 저장할 수 있습니다.")
     text = json.dumps(items, ensure_ascii=False, indent=1) + "\n"
     if ON_VERCEL:
         if not (GITHUB_TOKEN and GITHUB_REPO):
@@ -158,12 +158,12 @@ def save_all(items, sha=None, note="매물 수정"):
         body = {"message": "관리 화면: " + note, "content": base64.b64encode(text.encode()).decode(), "branch": GITHUB_BRANCH}
         if sha:
             body["sha"] = sha
-        _gh("PUT", _gh_url(), body)
+        _gh("PUT", _gh_url(path_in_repo), body)
         return
-    DATA_FILE.parent.mkdir(exist_ok=True)
-    tmp = DATA_FILE.with_suffix(".tmp")
+    local.parent.mkdir(exist_ok=True)
+    tmp = local.with_suffix(".tmp")
     tmp.write_text(text, encoding="utf-8")
-    tmp.replace(DATA_FILE)
+    tmp.replace(local)
 
 
 # ── 로그인 ───────────────────────────────────────────────
@@ -263,6 +263,18 @@ def handle_admin(headers, read_body, ip):
         return login(data.get("password"), ip, data.get("device"))
     if not check_token(headers.get("Authorization")):
         return 401, {"error": "다시 로그인해 주세요."}
+    if str(action).startswith(("notice_", "post_", "board_")):  # 게시판 (공지·손님 글)
+        import _board
+        try:
+            with _lock:
+                return _board.handle_admin_action(action, data)
+        except ValueError as e:
+            return 400, {"error": str(e)}
+        except RuntimeError as e:
+            return 503, {"error": str(e)}
+        except urllib.error.HTTPError as e:
+            print("[오류] GitHub 저장 실패:", e.code, flush=True)
+            return 502, {"error": f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요."}
     try:
         with _lock:
             items, sha = load_admin()

@@ -14,3 +14,7 @@ pegasus_skill_*
 # 관리자 비밀번호 (로컬)
 admin_config.json
 api/_listings.tmp
+# 손님 게시판 글 (내 PC 시험용, 개인정보)
+api/_posts.json
+api/_posts.tmp
+api/_notices.tmp

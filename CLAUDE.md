@@ -1,6 +1,6 @@
 # 한 줄 요약
 
-공인중개사 사무소 홈페이지 시안 (고급 매거진풍, 청록색): 매물 검색·상세 보기, 올림픽파크포레온 실거래가(국토부 자료 자동 갱신) 그래프, 상담 문의 텔레그램 알림, 오시는 길. 사무소 정보는 가상 값(홍길동·강남구).
+공인중개사 사무소 홈페이지 시안 (고급 매거진풍, 청록색): 매물 검색·상세 보기, 올림픽파크포레온 실거래가(국토부 자료 자동 갱신) 그래프, 게시판(공지 + 손님 글 승인 후 공개), 상담 문의 텔레그램 알림, 오시는 길. 사무소 정보는 가상 값(홍길동·강남구).
 
 ## 주요 파일
 
@@ -12,6 +12,7 @@
 | `admin.html` | 매물 관리 화면 (`/admin`). 비밀번호 로그인 → 매물 넣기·고치기·지우기·순서·숨기기 |
 | `api/_store.py` | 매물 저장(내 PC: `api/_listings.json`, Vercel: GitHub 저장소의 같은 파일에 커밋)·관리자 로그인(12시간 서명 토큰, 같은 IP 10분 5번 틀리면 잠김, 전체 실패가 많으면 2초에 1번만 받음, 한 번 로그인한 기기는 90일간 예외, 비밀번호 10자 이상 필수) |
 | `api/listings.py`, `api/admin.py` | Vercel 함수: 공개 매물 목록 / 관리 요청 |
+| `api/_board.py`, `api/board.py` | 게시판: 공지(매물처럼 `api/_notices.json` · Vercel 은 GitHub 커밋) + 손님 글(Vercel: Upstash Redis, 내 PC: `api/_posts.json` 깃 제외). 손님 글은 승인 전엔 안 보임, 새 글은 텔레그램 알림, 이름 가림(김○○), 글 비밀번호(해시)로 본인 삭제, 같은 IP 10분 3번 쓰기, 승인 대기 50개 넘으면 안 받음. 관리 화면 탭: 매물 / 공지 / 손님 글. 설계: `docs/superpowers/specs/2026-12-01-board-design.md` |
 | `api/_listings.json` | 매물 목록 (처음엔 비어 있음). 홈페이지는 숨김 아닌 매물만 보여 줌 |
 | `admin_config.json` | 내 PC 관리자 비밀번호 (깃·Vercel 에 안 올라감) |
 | `api/market.py`, `api/inquiry.py` | Vercel 함수 (인터넷 공개용). `_core` 를 불러 씀 |
@@ -48,6 +49,7 @@
 - 예전 저장소 `realestate-office-homepage-pegasus` (비공개, 예전 Gmail 기록 있음) — 쓰지 않음, 지워도 됨
 - Vercel 에서는 문의 횟수 제한이 함수마다 따로라 느슨함. 실거래가는 Vercel 앞단이 6시간 저장(s-maxage)
 - 이 PC 에 Node.js·Vercel CLI 없음 (웹 화면으로 연결)
+- 손님 게시판을 Vercel 에서 쓰려면: Vercel 프로젝트 → Storage → Upstash(Redis) 만들고 이 프로젝트에 연결(무료) → `KV_REST_API_URL`·`KV_REST_API_TOKEN` 이 자동으로 들어옴 → Redeploy. 연결 전에는 홈페이지에 "준비 중"이 보이고 글쓰기 버튼이 숨음
 - 환경변수를 넣거나 바꾼 뒤에는 Vercel 에서 Redeploy 해야 반영됨
 - 매물 관리(`/admin`)를 Vercel 에서 쓰려면 환경변수: `ADMIN_PASSWORD`(관리자 비밀번호), `GITHUB_TOKEN`(GitHub fine-grained 토큰: 이 저장소만, Contents 읽기·쓰기), `GITHUB_REPO`=`vicpegasus1000-rgb/realestate-office-homepage`. 저장하면 GitHub 커밋 → 자동 재배포 → 1~2분 뒤 홈페이지 반영
 

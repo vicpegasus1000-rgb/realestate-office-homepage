@@ -220,6 +220,36 @@ textarea.field { height: 130px; padding: 12px 14px; resize: vertical; }
 .way dl { display: grid; grid-template-columns: 72px 1fr; gap: 14px 10px; }
 .way dt { font-family: var(--serif); font-weight: 700; color: var(--teal); }
 
+/* 게시판 */
+.b-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.b-tab { padding: 9px 22px; border-radius: 999px; border: 1.5px solid var(--teal); color: var(--teal); background: transparent; font: 700 15px var(--sans); cursor: pointer; }
+.b-tab.on { background: var(--teal); color: #fff; }
+.b-list { background: var(--paper); border-radius: 18px; border: 1px solid var(--mint-2); overflow: hidden; }
+.b-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 15px 20px; border: 0; border-top: 1px solid var(--mint-2); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.b-row:first-child { border-top: 0; }
+.b-row:hover .b-t { text-decoration: underline; text-underline-offset: 4px; }
+.b-t { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-m { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.b-tag { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 6px; background: var(--mint); color: var(--teal-deep); white-space: nowrap; }
+.b-tag.pin { background: var(--teal); color: #fff; }
+.b-tag.ans { background: #f3ead9; color: var(--brass); }
+.b-empty { padding: 44px 20px; text-align: center; color: var(--muted); }
+.b-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; min-height: 50px; }
+.b-pager { display: flex; gap: 4px; flex-wrap: wrap; }
+.b-pager button { min-width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--mint-2); background: #fff; font: 14px var(--sans); color: var(--ink); cursor: pointer; }
+.b-pager button[aria-current="page"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+.b-text { white-space: pre-wrap; margin-top: 16px; }
+.b-reply { margin-top: 20px; background: var(--mint); border-left: 4px solid var(--teal); border-radius: 10px; padding: 14px 16px; }
+.b-reply b { color: var(--teal-deep); display: block; }
+.b-reply div { white-space: pre-wrap; }
+.b-del { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.b-del .field { max-width: 220px; }
+.btn-warn { background: #fff; color: #8a2d26; border-color: #e6c3bf; }
+.b-form label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+.b-form textarea.field { height: 150px; }
+.b-note { font-size: 14px; background: #fbf6ec; color: var(--brass); border-radius: 10px; padding: 10px 14px; margin: 16px 0; }
+@media (max-width: 640px) { .b-hide { display: none; } .b-row { padding: 14px 16px; } }
+
 footer { background: var(--teal-deep); color: #b8d3d1; font-size: 14px; padding: 44px 0 52px; line-height: 1.9; }
 footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
 
@@ -275,6 +305,7 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
       <a href="#listings">매물</a>
       <a href="#market">시세</a>
       <a href="#about">소개</a>
+      <a href="#board">게시판</a>
       <a href="#contact">상담</a>
       <a href="#visit">오시는 길</a>
     </nav>
@@ -401,6 +432,22 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
           <div><b>계약 뒤에도</b><span>입주 문제와 임대 관리 문의도 편하게 연락 주세요.</span></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 게시판: 공지(관리 화면에서 씀) + 손님 게시판(승인 후 공개). /api/board -->
+  <section id="board">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>소식과 게시판</h2>
+        <p>사무소 공지와 손님들의 질문을 모았습니다. 손님 글은 대표가 확인한 뒤에 올라갑니다.</p>
+      </div>
+      <div class="b-tabs" role="tablist" aria-label="게시판 종류">
+        <button type="button" class="b-tab on" id="tabN" role="tab" aria-selected="true" aria-controls="boardList">공지</button>
+        <button type="button" class="b-tab" id="tabP" role="tab" aria-selected="false" aria-controls="boardList">손님 게시판</button>
+      </div>
+      <div class="b-list" id="boardList" role="tabpanel"><div class="b-empty">불러오는 중입니다.</div></div>
+      <div class="b-bar"><div class="b-pager" id="boardPager"></div><button type="button" class="btn btn-solid" id="writeBtn" hidden>글쓰기</button></div>
     </div>
   </section>
 
@@ -748,6 +795,42 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
     <p class="desc" id="dDesc"></p>
     <div class="btns"><a href="#contact" class="btn btn-solid" id="dAsk">이 매물 상담 신청</a><a href="#market" class="btn btn-ghost" id="dMarket" hidden>실거래가 보기</a><a href="tel:0212345678" class="btn btn-ghost">전화 문의</a></div>
   </div>
+</dialog>
+
+<dialog id="postDlg" aria-labelledby="pTitle">
+  <button class="dlg-close" id="pClose" aria-label="닫기">×</button>
+  <div class="dlg-body">
+    <span class="b-tag" id="pTag"></span>
+    <h3 id="pTitle"></h3>
+    <div class="item-meta" id="pMeta"></div>
+    <div class="b-text" id="pText"></div>
+    <div class="b-reply" id="pReply" hidden><b>강남싹쓸이 부동산 답변</b><div id="pReplyText"></div></div>
+    <form class="b-del" id="pDel" hidden>
+      <label class="sr" for="pPw">글 비밀번호</label>
+      <input class="field" id="pPw" type="password" maxlength="30" placeholder="글 비밀번호" autocomplete="off">
+      <button class="btn btn-warn" type="submit">내 글 지우기</button>
+      <div class="msg" id="pMsg" role="status" style="width:100%"></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="writeDlg" aria-labelledby="wTitle">
+  <button class="dlg-close" id="wClose" aria-label="닫기">×</button>
+  <form class="dlg-body b-form" id="writeForm" novalidate>
+    <h3 id="wTitle">글쓰기</h3>
+    <div class="row2">
+      <div><label for="wName">이름</label><input class="field" id="wName" maxlength="20" autocomplete="name" required></div>
+      <div><label for="wPw">글 비밀번호 (내 글 지울 때)</label><input class="field" id="wPw" type="password" minlength="4" maxlength="30" autocomplete="new-password" required></div>
+    </div>
+    <label for="wSubj">제목</label>
+    <input class="field" id="wSubj" maxlength="60" required placeholder="궁금한 내용을 짧게">
+    <label for="wBody">내용</label>
+    <textarea class="field" id="wBody" maxlength="2000" required placeholder="전화번호 등 개인정보는 적지 마세요."></textarea>
+    <div class="hp" aria-hidden="true"><label for="wSite">비워 두세요</label><input id="wSite" tabindex="-1" autocomplete="off"></div>
+    <p class="b-note">대표가 확인한 뒤에 게시됩니다. 연락을 원하시면 아래 "상담 신청"을 이용해 주세요.</p>
+    <button class="btn btn-solid" type="submit" id="wSend" style="width:100%">올리기</button>
+    <div class="msg" id="wMsg" role="status"></div>
+  </form>
 </dialog>
 
 <script>
@@ -1189,6 +1272,88 @@ form.addEventListener('submit', function (e) {
     .finally(function () { btn.disabled = false; btn.textContent = '상담 신청하기'; });
 });
 
+/* 게시판: 공지 / 손님 게시판 (/api/board). 글자는 모두 textContent 로 */
+var BOARD = { notices: [], posts: [], ready: false, tab: 'n', page: 1 }, PER_PAGE = 10, OPEN_POST = null;
+function bdate(d) { return String(d || '').slice(5, 10).replace('-', '.'); }
+function bsay(box, text, ok) { box.textContent = text; box.className = 'msg ' + (ok ? 'ok' : 'err'); }
+function drawBoard() {
+  var list = $('boardList'), pager = $('boardPager'), notice = BOARD.tab === 'n';
+  var rows = notice ? BOARD.notices : BOARD.posts;
+  list.replaceChildren(); pager.replaceChildren();
+  $('tabN').classList.toggle('on', notice); $('tabN').setAttribute('aria-selected', notice);
+  $('tabP').classList.toggle('on', !notice); $('tabP').setAttribute('aria-selected', !notice);
+  $('writeBtn').hidden = notice || !BOARD.ready;
+  if (location.protocol === 'file:') { list.append(el('div', 'b-empty', '게시판은 서버(server.py)로 열었을 때 보입니다.')); return; }
+  if (!notice && !BOARD.ready) { list.append(el('div', 'b-empty', '손님 게시판을 준비하고 있습니다. 궁금한 점은 상담 신청이나 전화로 남겨 주세요.')); return; }
+  if (!rows.length) { list.append(el('div', 'b-empty', notice ? '아직 공지가 없습니다.' : '아직 올라온 글이 없습니다. 첫 질문을 남겨 보세요.')); return; }
+  var pages = Math.ceil(rows.length / PER_PAGE); BOARD.page = Math.min(BOARD.page, pages);
+  rows.slice((BOARD.page - 1) * PER_PAGE, BOARD.page * PER_PAGE).forEach(function (x) {
+    var r = el('button', 'b-row'); r.type = 'button';
+    if (notice) r.append(el('span', 'b-tag' + (x.pin ? ' pin' : ''), x.pin ? '고정' : (x.cat || '안내')));
+    else r.append(el('span', 'b-tag' + (x.reply ? ' ans' : ''), x.reply ? '답변 완료' : '답변 대기'));
+    r.append(el('span', 'b-t', x.title));
+    if (!notice) r.append(el('span', 'b-m b-hide', x.name));
+    r.append(el('span', 'b-m', bdate(x.date)));
+    r.addEventListener('click', function () { openPost(x, notice); });
+    list.append(r);
+  });
+  if (pages > 1) for (var i = 1; i <= pages; i++) (function (n) {
+    var b = el('button', null, String(n)); b.type = 'button'; b.setAttribute('aria-label', n + '쪽');
+    if (n === BOARD.page) b.setAttribute('aria-current', 'page');
+    b.addEventListener('click', function () { BOARD.page = n; drawBoard(); });
+    pager.append(b);
+  })(i);
+}
+function openPost(x, notice) {
+  OPEN_POST = x;
+  $('pTag').className = 'b-tag' + (notice && x.pin ? ' pin' : !notice && x.reply ? ' ans' : '');
+  $('pTag').textContent = notice ? (x.cat || '안내') : (x.reply ? '답변 완료' : '답변 대기');
+  $('pTitle').textContent = x.title;
+  $('pMeta').textContent = (notice ? '강남싹쓸이 부동산' : x.name) + ' · ' + String(x.date || '').replace(/-/g, '.');
+  $('pText').textContent = x.body;
+  $('pReply').hidden = !x.reply; $('pReplyText').textContent = x.reply || '';
+  $('pDel').hidden = notice; $('pPw').value = ''; $('pMsg').className = 'msg';
+  $('postDlg').showModal();
+}
+function loadBoard() {
+  if (location.protocol === 'file:') return drawBoard();
+  fetch('/api/board').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (d) { BOARD.notices = d.notices || []; BOARD.posts = d.posts || []; BOARD.ready = !!d.ready; }
+    drawBoard();
+  }).catch(function () { $('boardList').replaceChildren(el('div', 'b-empty', '게시판을 불러오지 못했습니다.')); });
+}
+function boardPost(body) {
+  return fetch('/api/board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._ok = r.ok; return j; }); });
+}
+$('tabN').addEventListener('click', function () { BOARD.tab = 'n'; BOARD.page = 1; drawBoard(); });
+$('tabP').addEventListener('click', function () { BOARD.tab = 'p'; BOARD.page = 1; drawBoard(); });
+$('pClose').addEventListener('click', function () { $('postDlg').close(); });
+$('wClose').addEventListener('click', function () { $('writeDlg').close(); });
+[$('postDlg'), $('writeDlg')].forEach(function (d) { d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); });
+$('writeBtn').addEventListener('click', function () { $('wMsg').className = 'msg'; $('writeDlg').showModal(); });
+$('pDel').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (!OPEN_POST || !$('pPw').value) return bsay($('pMsg'), '글 비밀번호를 적어 주세요.');
+  if (!confirm('이 글을 지울까요? 되돌릴 수 없습니다.')) return;
+  boardPost({ action: 'delete', id: OPEN_POST.id, password: $('pPw').value }).then(function (j) {
+    if (!j._ok) return bsay($('pMsg'), j.error || '지우지 못했습니다.');
+    $('postDlg').close(); loadBoard();
+  }).catch(function () { bsay($('pMsg'), '인터넷 연결을 확인해 주세요.'); });
+});
+$('writeForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var d = { action: 'write', name: $('wName').value.trim(), password: $('wPw').value, title: $('wSubj').value.trim(), body: $('wBody').value.trim(), website: $('wSite').value };
+  if (!d.name || !d.title || !d.body) return bsay($('wMsg'), '이름·제목·내용을 모두 적어 주세요.');
+  if (d.password.length < 4) return bsay($('wMsg'), '글 비밀번호는 4자 이상으로 적어 주세요.');
+  var btn = $('wSend'); btn.disabled = true; btn.textContent = '올리는 중';
+  boardPost(d).then(function (j) {
+    if (!j._ok) return bsay($('wMsg'), j.error || '올리지 못했습니다.');
+    $('writeForm').reset(); bsay($('wMsg'), '글을 받았습니다. 대표가 확인한 뒤에 게시판에 올라갑니다.', true);
+  }).catch(function () { bsay($('wMsg'), '인터넷 연결을 확인한 뒤 다시 눌러 주세요.'); })
+    .finally(function () { btn.disabled = false; btn.textContent = '올리기'; });
+});
+
 /* 휴대폰 메뉴 */
 var menuBtn = document.getElementById('menuBtn'), nav = document.getElementById('nav');
 menuBtn.addEventListener('click', function () {
@@ -1202,6 +1367,7 @@ render();
 drawMarket(mSel.value);
 loadLiveMarket();
 loadListings();
+loadBoard();
 </script>
 <script>
 /* TechText (React Bits, JS+CSS 판을 React 없이 쓰도록 옮김): 글자에 마우스를 대면 점선 윤곽·선택 틀이 생기고, 끌거나 누르면 튀어 오름 */

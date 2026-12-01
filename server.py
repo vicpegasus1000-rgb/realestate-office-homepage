@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "api"))
+import _board  # noqa: E402
 import _core  # noqa: E402
 import _store  # noqa: E402
 
@@ -58,6 +59,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
         elif path in ("/admin", "/admin.html"):
             self._send(200, ADMIN.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/board":
+            _core.send_json(self, 200, _board.get_public())
         elif path == "/api/listings":
             _core.send_json(self, 200, {"items": _store.load_public()})
         elif path == "/api/market":
@@ -79,6 +82,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/api/admin":
             code, obj = _store.handle_admin(self.headers, self.rfile.read, self.client_address[0])
+            return _core.send_json(self, code, obj)
+        if path == "/api/board":
+            code, obj = _board.handle_public_post(self.headers, self.rfile.read, self.client_address[0])
             return _core.send_json(self, code, obj)
         if path != "/api/inquiry":
             return _core.send_json(self, 404, {"error": "없는 주소입니다."})

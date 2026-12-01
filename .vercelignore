@@ -8,3 +8,5 @@ index_old.html
 .gitignore
 __pycache__/
 admin_config.json
+api/_posts.json
+docs/
