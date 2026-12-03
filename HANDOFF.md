@@ -14,11 +14,11 @@
 - 변경한 파일: HANDOFF.md (코드는 기존 커밋 그대로 push)
 - 확인한 결과와 남은 문제:
   - 배포 성공. /api/board 200, 게시판 내부 파일(_board.py, _notices.json, _posts.json) 주소로 안 열림(404)
-  - 손님 글: Upstash Redis 미연결 → "준비 중"(503), 다른 사이트 요청 403 확인
+  - 손님 글: Vercel Redis `redis-pegasus-compass` 연결(REDIS_URL 직접 연결로 코드 수정, fc04599). 글쓰기 200, 틀린 비밀번호 삭제 403, 본인 삭제 200 확인 (시험 글 지움)
   - Vercel ADMIN_PASSWORD·GITHUB_TOKEN 설정 여부 미확인 (공지 쓰기·승인은 이게 있어야 됨)
   - OneDrive 충돌 사본 `*-pegasus-gramNB.*` 9개: 게시판 이전(11-28~29) 옛 버전. 지워도 됨 (미삭제)
   - AGENTS.md, HANDOFF.md 미커밋
-- 다음 작업: Vercel → Storage → Upstash(Redis) 연결 → Redeploy → 손님 글쓰기·승인·삭제 시험
+- 다음 작업: Vercel 에 ADMIN_PASSWORD·GITHUB_TOKEN·GITHUB_REPO 넣기 → /admin 에서 공지 쓰기·손님 글 승인 시험
 
 작업을 마칠 때 확인한 결과로 위 항목을 갱신합니다.
 

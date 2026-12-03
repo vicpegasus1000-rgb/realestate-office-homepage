@@ -49,7 +49,7 @@
 - 예전 저장소 `realestate-office-homepage-pegasus` (비공개, 예전 Gmail 기록 있음) — 쓰지 않음, 지워도 됨
 - Vercel 에서는 문의 횟수 제한이 함수마다 따로라 느슨함. 실거래가는 Vercel 앞단이 6시간 저장(s-maxage)
 - 이 PC 에 Node.js·Vercel CLI 없음 (웹 화면으로 연결)
-- 손님 게시판을 Vercel 에서 쓰려면: Vercel 프로젝트 → Storage → Upstash(Redis) 만들고 이 프로젝트에 연결(무료) → `KV_REST_API_URL`·`KV_REST_API_TOKEN` 이 자동으로 들어옴 → Redeploy. 연결 전에는 홈페이지에 "준비 중"이 보이고 글쓰기 버튼이 숨음
+- 손님 게시판 저장소: Vercel Storage Redis `redis-pegasus-compass` 연결됨 (환경변수 `REDIS_URL`, 직접 연결). Upstash REST 키(`KV_REST_API_URL`·`KV_REST_API_TOKEN`)가 있으면 그것을 먼저 씀. 연결 전에는 "준비 중"·글쓰기 숨김
 - 환경변수를 넣거나 바꾼 뒤에는 Vercel 에서 Redeploy 해야 반영됨
 - 매물 관리(`/admin`)를 Vercel 에서 쓰려면 환경변수: `ADMIN_PASSWORD`(관리자 비밀번호), `GITHUB_TOKEN`(GitHub fine-grained 토큰: 이 저장소만, Contents 읽기·쓰기), `GITHUB_REPO`=`vicpegasus1000-rgb/realestate-office-homepage`. 저장하면 GitHub 커밋 → 자동 재배포 → 1~2분 뒤 홈페이지 반영
 
