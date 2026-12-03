@@ -274,7 +274,7 @@ def handle_admin(headers, read_body, ip):
             return 503, {"error": str(e)}
         except urllib.error.HTTPError as e:
             print("[오류] GitHub 저장 실패:", e.code, flush=True)
-            return 502, {"error": f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요."}
+            return 502, {"error": (f"GitHub 토큰 권한이 부족합니다 ({e.code}). 토큰에 이 저장소 선택 + Contents 쓰기(Read and write) 권한을 주세요." if e.code in (401, 403, 404) else f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요.")}
     try:
         with _lock:
             items, sha = load_admin()
@@ -321,5 +321,5 @@ def handle_admin(headers, read_body, ip):
         return 503, {"error": str(e)}
     except urllib.error.HTTPError as e:
         print("[오류] GitHub 저장 실패:", e.code, flush=True)
-        return 502, {"error": f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요."}
+        return 502, {"error": (f"GitHub 토큰 권한이 부족합니다 ({e.code}). 토큰에 이 저장소 선택 + Contents 쓰기(Read and write) 권한을 주세요." if e.code in (401, 403, 404) else f"GitHub 에 저장하지 못했습니다 ({e.code}). 잠시 뒤 다시 해 주세요.")}
     return 400, {"error": "알 수 없는 요청입니다."}
