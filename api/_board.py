@@ -55,11 +55,70 @@ _hits = defaultdict(deque)
 
 
 def posts_ready():
-    return bool(REDIS_URL and REDIS_TOKEN) or not _store.ON_VERCEL
+    return bool(REDIS_URL and REDIS_TOKEN) or bool(REDIS_TCP) or not _store.ON_VERCEL
 
 
 # ── 손님 글 저장소 (Redis / 파일) ─────────────────────────
+# Vercel Storage 의 Redis(REDIS_URL = redis:// 또는 rediss://) 직접 연결 — 기본 파이썬 socket 으로 최소 구현
+REDIS_TCP = "" if (REDIS_URL and REDIS_TOKEN) else _env_suffix("REDIS_URL")
+if REDIS_TCP and not REDIS_TCP.startswith(("redis://", "rediss://")):
+    REDIS_TCP = ""
+
+
+def _resp_read(f):
+    line = f.readline()
+    if not line:
+        raise OSError("closed")
+    kind, rest = line[:1], line[1:-2].decode("utf-8", "replace")
+    if kind == b"+":
+        return rest
+    if kind == b"-":
+        raise ValueError(rest[:80])
+    if kind == b":":
+        return int(rest)
+    if kind == b"$":
+        n = int(rest)
+        if n < 0:
+            return None
+        data = f.read(n + 2)[:-2]
+        return data.decode("utf-8", "replace")
+    if kind == b"*":
+        n = int(rest)
+        return None if n < 0 else [_resp_read(f) for _ in range(n)]
+    raise ValueError("bad reply")
+
+
+def _redis_tcp(*cmd):
+    import socket
+    import ssl
+    from urllib.parse import urlsplit, unquote
+    u = urlsplit(REDIS_TCP)
+    def pack(args):
+        crlf = bytes([13, 10])
+        out = [b"*" + str(len(args)).encode() + crlf]
+        for a in args:
+            v = str(a).encode()
+            out.append(b"$" + str(len(v)).encode() + crlf + v + crlf)
+        return b"".join(out)
+    try:
+        sock = socket.create_connection((u.hostname, u.port or 6379), timeout=8)
+        if u.scheme == "rediss":
+            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=u.hostname)
+        with sock:
+            f = sock.makefile("rb")
+            if u.password:
+                sock.sendall(pack(["AUTH", unquote(u.username or "default"), unquote(u.password)]))
+                _resp_read(f)
+            sock.sendall(pack(cmd))
+            return _resp_read(f)
+    except (OSError, ValueError) as e:  # 비밀번호가 로그에 찍히지 않게 종류만
+        print("[오류] 게시판 저장소 연결 실패:", type(e).__name__, flush=True)
+        raise RuntimeError("게시판 저장소에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.")
+
+
 def _redis(*cmd):
+    if REDIS_TCP:
+        return _redis_tcp(*cmd)
     req = urllib.request.Request(REDIS_URL, method="POST", data=json.dumps([str(c) for c in cmd]).encode(),
                                  headers={"Authorization": "Bearer " + REDIS_TOKEN, "Content-Type": "application/json"})
     try:
