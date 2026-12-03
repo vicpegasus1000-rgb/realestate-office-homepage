@@ -27,8 +27,19 @@ POST_FILE = Path(__file__).with_name("_posts.json")
 NOTICE_CATS = ("안내", "시장 소식")
 MAX_NOTICES = 300
 
-REDIS_URL = (os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL") or "").rstrip("/")
-REDIS_TOKEN = os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN") or ""
+def _env_suffix(*suffixes):
+    """Vercel 이 Redis 키 이름 앞에 저장소 이름을 붙이기도 해서(예: REDIS_X_KV_REST_API_URL) 끝부분으로 찾음"""
+    for suf in suffixes:
+        if os.environ.get(suf):
+            return os.environ[suf]
+    for k, v in sorted(os.environ.items()):
+        if v and any(k.endswith("_" + suf) for suf in suffixes):
+            return v
+    return ""
+
+
+REDIS_URL = _env_suffix("KV_REST_API_URL", "UPSTASH_REDIS_REST_URL").rstrip("/")
+REDIS_TOKEN = _env_suffix("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN")
 if REDIS_URL and not REDIS_URL.startswith("https://"):
     REDIS_URL = ""  # 열쇠가 평문으로 나가지 않게 https 만
 POSTS_KEY, SEQ_KEY = "board:posts", "board:seq"
