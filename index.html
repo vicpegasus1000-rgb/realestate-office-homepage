@@ -370,7 +370,7 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
   <section id="market">
     <div class="wrap">
       <div class="sec-head">
-        <h2 id="mHead">올림픽파크포레온 실거래가</h2>
+        <h2 id="mHead">신림현대 실거래가</h2>
         <p id="mNote">서버(server.py)를 켜면 국토교통부 실거래가를 자동으로 가져옵니다. 지금 보이는 단지와 숫자는 화면 예시입니다.</p>
       </div>
       <div class="market">
@@ -381,7 +381,7 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
               <div class="big" id="mNow"></div>
               <div class="chg" id="mChg"></div>
             </div>
-            <div class="sel-row"><label class="sr" for="cSel">단지 고르기</label><select id="cSel" class="field"><option>올림픽파크포레온</option><option>신림현대</option></select><label class="sr" for="mSel">면적 고르기</label><select id="mSel" class="field"></select></div>
+            <div class="sel-row"><label class="sr" for="cSel">단지 고르기</label><select id="cSel" class="field"><option>신림현대</option><option>올림픽파크포레온</option></select><label class="sr" for="mSel">면적 고르기</label><select id="mSel" class="field"></select></div>
           </div>
           <div class="chart-box">
             <svg id="chart" viewBox="0 0 640 280" role="img" aria-label="최근 12개월 평균 거래가 그래프. 점에 마우스를 올리거나 누르면 그 달 거래가 보입니다"></svg>
@@ -397,16 +397,16 @@ footer b { color: #fff; font-family: var(--serif); font-size: 18px; }
         </div>
       </div>
       <!-- 단지 지도: 오픈스트리트맵 바둑판 그림 + 단지 경계 + 아파트 표시 (외부 스크립트 없음) -->
-      <div class="apt-map" id="aptMap" aria-label="올림픽파크포레온 위치 지도">
+      <div class="apt-map" id="aptMap" aria-label="신림현대 위치 지도">
         <div class="am-tiles" id="amTiles"></div>
         <svg class="am-over" id="amOver" aria-hidden="true"></svg>
         <button class="am-pin" id="amPin" type="button" aria-expanded="false" aria-controls="amCard">
           <svg viewBox="0 0 48 56" aria-hidden="true"><path d="M24 55c-2-6-18-14-18-31a18 18 0 0 1 36 0c0 17-16 25-18 31z" fill="#0f4a4b"/><rect x="13" y="14" width="9" height="20" rx="1" fill="#e3f1f0"/><rect x="24" y="8" width="11" height="26" rx="1" fill="#fff"/><g fill="#1f7f81"><rect x="15" y="17" width="2" height="2"/><rect x="18" y="17" width="2" height="2"/><rect x="15" y="22" width="2" height="2"/><rect x="18" y="22" width="2" height="2"/><rect x="15" y="27" width="2" height="2"/><rect x="18" y="27" width="2" height="2"/><rect x="26" y="11" width="2.5" height="2.5"/><rect x="30" y="11" width="2.5" height="2.5"/><rect x="26" y="16" width="2.5" height="2.5"/><rect x="30" y="16" width="2.5" height="2.5"/><rect x="26" y="21" width="2.5" height="2.5"/><rect x="30" y="21" width="2.5" height="2.5"/><rect x="26" y="26" width="2.5" height="2.5"/><rect x="30" y="26" width="2.5" height="2.5"/></g></svg>
-          <span class="am-label" id="amLabel">올림픽파크포레온</span>
+          <span class="am-label" id="amLabel">신림현대</span>
         </button>
-        <div class="am-card" id="amCard" role="dialog" aria-label="올림픽파크포레온 실거래가" hidden>
-          <div class="am-head"><b id="amTitle">올림픽파크포레온</b><button type="button" id="amClose" aria-label="닫기">×</button></div>
-          <div class="am-sub" id="amSub">서울 강동구 양재대로 1300 · 2024년 입주</div>
+        <div class="am-card" id="amCard" role="dialog" aria-label="신림현대 실거래가" hidden>
+          <div class="am-head"><b id="amTitle">신림현대</b><button type="button" id="amClose" aria-label="닫기">×</button></div>
+          <div class="am-sub" id="amSub">서울 관악구 신림로29길 8 · 1993년 준공 · 1,634세대</div>
           <table><thead><tr><th>전용</th><th>최근 거래</th><th class="num">가격</th></tr></thead><tbody id="amRows"></tbody></table>
           <div class="am-foot" id="amFoot"></div>
         </div>
@@ -984,7 +984,7 @@ function svg(tag, attrs, text) {
   return e;
 }
 var MARKET_LABELS = ['12월', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월'];
-var MARKET_LIVE = false, MARKET_FULL = null, MARKET_ALL = null, CUR_APT = '올림픽파크포레온';
+var MARKET_LIVE = false, MARKET_FULL = null, MARKET_ALL = null, CUR_APT = '신림현대';
 function drawMarket(name) {
   var m = MARKET[name];
   if (!m) {  /* 이 단지 자료가 아직 없음 */
@@ -1141,7 +1141,7 @@ var APT_MAPS = {
     ]
   }
 };
-var APT_MAP = APT_MAPS['올림픽파크포레온'];
+var APT_MAP = APT_MAPS['신림현대'];
 APT_MAP.minZoom = 13; APT_MAP.maxZoom = 18;
 function fillAptCard() {
   var rows = document.getElementById('amRows'); rows.replaceChildren();

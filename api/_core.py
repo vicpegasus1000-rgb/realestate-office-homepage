@@ -45,8 +45,8 @@ MARKET_KEY = urllib.parse.unquote(MARKET_KEY.strip())  # 인코딩 키·디코�
 MARKET_URL = os.environ.get("MARKET_API_URL", "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev")  # 상세 자료 API (받은 키가 이쪽용)
 # ★ 관리 단지 목록 (국토부 자료의 단지 이름 그대로, 시군구 코드). 늘리려면 여기에 한 줄 추가
 COMPLEXES = [
+    {"apt": "신림현대", "lawd": "11620"},           # 서울 관악구 (신림현대성우·신림2차현대와 구분: 이름이 정확히 같은 것만) — 맨 앞이 처음 보이는 단지
     {"apt": "올림픽파크포레온", "lawd": "11740"},   # 서울 강동구
-    {"apt": "신림현대", "lawd": "11620"},           # 서울 관악구 (신림현대성우·신림2차현대와 구분: 이름이 정확히 같은 것만)
 ]
 MARKET_APT = COMPLEXES[0]["apt"]
 MARKET_MONTHS = 12
